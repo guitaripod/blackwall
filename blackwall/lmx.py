@@ -190,6 +190,26 @@ def parse_shards(text):
     return entries
 
 
+ECHO_PROBE = "The quick brown fox jumps over the lazy dog."
+
+
+def prompt_logprobs_missing(base_url, model):
+    """Whether the server is known not to return the log-probabilities of a prompt's own tokens, which are all
+    HellaSwag is scored by. Upstream llama.cpp ignores `echo` and answers with the one token it generated, so every
+    question comes back unscored; one request finds that out before 371 of them do. A request that fails says nothing
+    either way, and lmx is left to try."""
+    body = json.dumps({"model": model, "prompt": ECHO_PROBE, "max_tokens": 0, "echo": True, "logprobs": 1}).encode()
+    request = urllib.request.Request(base_url.rstrip("/") + "/v1/completions", data=body,
+                                     headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=300) as response:
+            payload = json.loads(response.read())
+    except (OSError, ValueError):
+        return False
+    choice = (payload.get("choices") or [{}])[0]
+    return len((choice.get("logprobs") or {}).get("token_logprobs") or []) < 2
+
+
 def shard_runs(profile, effort, run_dir, log):
     """GSM8K and HellaSwag through the shim, which gives GSM8K the run's effort and gets HellaSwag scored on SGLang.
     --all-missing means shards the site already has for this model and quantization are not sent again."""
@@ -199,6 +219,11 @@ def shard_runs(profile, effort, run_dir, log):
     results = {}
     try:
         for dataset in ("gsm8k", "hellaswag"):
+            if dataset == "hellaswag" and prompt_logprobs_missing(f"http://127.0.0.1:{port}", profile.id):
+                results[dataset] = []
+                log("localmaxxing: hellaswag skipped, the server returns no log-probabilities for a prompt's own tokens "
+                    "(llama.cpp ignores echo), and HellaSwag is scored by nothing else")
+                continue
             command = [
                 LMX, "eval", "shard", dataset, "--base-url", f"http://127.0.0.1:{port}", "--model", profile.hf_id,
                 "--served-model", profile.id, "--hardware", str(hardware_file()), "--quantization", profile.quantization,

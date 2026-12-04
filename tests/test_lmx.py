@@ -1,4 +1,5 @@
 import hashlib
+import json
 
 from blackwall import lmx
 from blackwall.engine import injection
@@ -36,3 +37,38 @@ def test_injection_flattens_the_thinking_setting():
     assert injection(profile(), "xhigh") == {"chat_template_kwargs": {"enable_thinking": True, "reasoning_effort": "xhigh"}}
     assert injection(profile(thinking="openai"), "high") == {"reasoning_effort": "high"}
     assert injection(profile(thinking="none"), "high") == {}
+
+
+class Reply:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self):
+        return json.dumps(self.payload).encode()
+
+
+def test_a_server_that_ignores_echo_is_known_not_to_score_hellaswag(monkeypatch):
+    llama_cpp = {"choices": [{"text": ".", "logprobs": {"content": [{"token": ".", "logprob": -0.88}]}}]}
+    monkeypatch.setattr(lmx.urllib.request, "urlopen", lambda request, timeout: Reply(llama_cpp))
+    assert lmx.prompt_logprobs_missing("http://127.0.0.1:1", "qwen4")
+
+
+def test_a_server_that_echoes_the_prompt_with_its_logprobs_is_left_to_score(monkeypatch):
+    sglang = {"choices": [{"text": "The quick brown", "logprobs": {"tokens": ["The", " quick", " brown"],
+                                                                   "token_logprobs": [None, -5.1, -3.2]}}]}
+    monkeypatch.setattr(lmx.urllib.request, "urlopen", lambda request, timeout: Reply(sglang))
+    assert not lmx.prompt_logprobs_missing("http://127.0.0.1:1", "groot")
+
+
+def test_a_probe_that_fails_says_nothing_and_lmx_still_tries(monkeypatch):
+    def refuse(request, timeout):
+        raise lmx.urllib.error.URLError("connection refused")
+
+    monkeypatch.setattr(lmx.urllib.request, "urlopen", refuse)
+    assert not lmx.prompt_logprobs_missing("http://127.0.0.1:1", "groot")
