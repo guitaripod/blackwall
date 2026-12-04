@@ -9,7 +9,7 @@ from datetime import datetime
 
 from . import board, datasets, doctor, engine, gpu, grader, hosts, lmx, metrics, notify, paths, schedule, speed, stack, store, suite, swap, units
 from . import phone
-from .profiles import Profile
+from .profiles import Profile, fingerprint
 
 RAM_FLOOR_GB = 8.0
 RAM_PER_RUN_GB = 4.0
@@ -24,6 +24,8 @@ RAM_SUSTAIN_S = 45
 MEMORY_CHECK_S = 5
 STALL_LIMIT = 3
 LOAD_RETRY_PAUSE_S = 5
+SERVER_INFO_TRIES = 3
+SERVER_INFO_PAUSE_S = 5
 MIN_WINDOW_S = 900
 SPEED_WINDOW_S = 1800
 
@@ -78,10 +80,12 @@ class Halt:
     def __init__(self):
         self.event = threading.Event()
         self.reason = None
+        self.found = []
 
-    def set(self, reason):
+    def set(self, reason, found=None):
         if not self.event.is_set():
             self.reason = reason
+            self.found = list(found or [])
             self.event.set()
 
     def is_set(self):
@@ -191,17 +195,47 @@ class GpuWatch(threading.Thread):
     the phase the run is in (see gpu.strict_for): anything sharing the card while a speed number is measured, only work
     that could starve the server while quality runs."""
 
-    def __init__(self, halt, events, phase):
+    def __init__(self, halt, events, phase, host=None):
         super().__init__(daemon=True)
         self.halt = halt
         self.events = events
         self.stopped = threading.Event()
         self.found = []
         self.phase = phase
+        self.host = host
+        self.pinned, self.beside = self.pin()
+
+    def pin(self):
+        """The server answering when the watch starts and what llama-swap holds beside it."""
+        try:
+            return self.host.instance(), self.host.others()
+        except (AttributeError, OSError):
+            return None, []
+
+    def swapped_for(self):
+        """What a client asked llama-swap for in the model's place, once the model is no longer the one that was
+        loaded: the most direct sign that someone wants the card, and the cause of every request in flight failing.
+        Empty while the same server answers, or when llama-swap cannot be asked."""
+        if self.pinned is None:
+            return []
+        try:
+            if self.host.instance() == self.pinned:
+                return []
+            rivals = [name for name in self.host.others() if name not in self.beside]
+        except OSError:
+            return []
+        return [{"name": f"{name} (another client asked llama-swap for it)"} for name in rivals] or [
+            {"name": "another model a client asked llama-swap for"}]
 
     def run(self):
         strikes = 0
         while not self.stopped.wait(GPU_CHECK_S):
+            taken = self.swapped_for()
+            if taken:
+                self.found = taken
+                self.events.emit("yielding", to=gpu.describe_contention(taken))
+                self.halt.set("swapped", taken)
+                return
             found = gpu.contention(samples=2, strict=gpu.strict_for(self.phase))
             strikes = strikes + 1 if found else 0
             if strikes >= YIELD_STRIKES:
@@ -255,8 +289,19 @@ def submit(db, run_id, profile, effort, run_dir, events, which):
         store.set_metrics(db, run_id, extra)
 
 
-def measure_speed(db, run_id, profile, spec, level, run_dir, events, halt, levels, context, host):
-    """Measures speed once; a speed.json already in the run (resumed, or carried over with --reuse) is scored instead."""
+def earlier_speed(partial_file):
+    """The rows an earlier session of this run measured, or None when there are none worth reading."""
+    try:
+        return json.loads(partial_file.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def measure_speed(db, run_id, profile, spec, level, run_dir, events, halt, levels, context, host, server=None,
+                  yields=True):
+    """Measures speed once; a speed.json already in the run (resumed, or carried over with --reuse) is scored instead.
+    A session that gave way part through leaves its rows in speed.partial.json, and the next one measures only what is
+    missing when it runs on the same server."""
     speed_file = run_dir / "speed.json"
     partial_file = run_dir / "speed.partial.json"
     if speed_file.exists():
@@ -266,7 +311,8 @@ def measure_speed(db, run_id, profile, spec, level, run_dir, events, halt, level
             partial_file.write_text(json.dumps(found, indent=1))
 
         result = asyncio.run(speed.SpeedRun(profile, spec, level, run_id, events.progress, halt, levels, context,
-                                            host=host, partial=keep).run())
+                                            host=host, partial=keep, done=earlier_speed(partial_file), server=server,
+                                            yields=yields).run())
         if not halt.is_set():
             speed_file.write_text(json.dumps(result, indent=1))
             partial_file.unlink(missing_ok=True)
@@ -395,6 +441,26 @@ def loading(host, events):
     raise engine.ServerGone("the server would not load, twice")
 
 
+def read_server(host):
+    """What the server says it runs with. Right after a load the answer can be missing, when a client had the model
+    swapped out again in the moment between; a run that went on without it would run its questions at the wrong width
+    and record no build, so the model is loaded again and asked once more before going on with what there is."""
+    for attempt in range(SERVER_INFO_TRIES):
+        info = host.server_info()
+        if info:
+            return info
+        if attempt + 1 < SERVER_INFO_TRIES:
+            time.sleep(SERVER_INFO_PAUSE_S)
+            host.ensure_loaded()
+    return {}
+
+
+def speed_server(profile, build, weights):
+    """What a speed row was measured on: the build, the weights and the launch command. Rows from an earlier session
+    of a run are kept only when all three are the same."""
+    return {"build": build, "weights": weights, "launch": fingerprint(profile.cmd) if profile.cmd else None}
+
+
 def execute(run_id):
     db = store.connect()
     run = store.get_run(db, run_id)
@@ -440,7 +506,7 @@ def execute(run_id):
             give_way(db, run, events, [{"name": f"a box with only {gpu.mem_available_gb():.1f} GB free"}], host)
             return
         seconds = loading(host, events)
-        info = host.server_info()
+        info = read_server(host)
         (run_dir / "server_info.json").write_text(json.dumps(info, indent=1))
         capacity = swap.capacity(info, unified=host.kv_unified())
         profile.context = profile.context or capacity["context"]
@@ -450,9 +516,10 @@ def execute(run_id):
         if moved:
             flags["stack_change"] = moved
             events.emit("stack", changed="; ".join(moved))
+        weights = host.digest(info)
         store.update_run(db, run_id, hardware=hardware, flags=flags, profile=profile.to_dict(), harness=stack.harness(),
                          server={"load_s": seconds, **swap.trimmed_info(info), "build": build, "capacity": capacity,
-                                 "weights": host.digest(info)})
+                                 "weights": weights})
         events.emit("loaded", seconds=seconds, context=context, slots=capacity["slots"], pool=capacity["pool"],
                     build=stack.build_label(build))
         checks = asyncio.run(doctor.run(profile, level, context, capacity, moved))
@@ -466,7 +533,7 @@ def execute(run_id):
             detail = "; ".join(f"{check['check']}: {check['detail']}" for check in doctor.failures(checks))
             raise (engine.ServerGone if engine.server_error(detail) else RuntimeError)("doctor: " + detail)
         if schedule.gives_way(flags) and host.kind == "gpu":
-            watch = GpuWatch(halt, events, phase)
+            watch = GpuWatch(halt, events, phase, host)
             watch.start()
         if "speed" in tasks:
             if deadline and not (run_dir / "speed.json").exists() and deadline - time.time() < SPEED_WINDOW_S:
@@ -475,7 +542,7 @@ def execute(run_id):
             slots = capacity["slots"] or suite.CONCURRENCY
             levels = [each for each in spec["speed"]["concurrency"] if each <= slots] or [1]
             contention += measure_speed(db, run_id, profile, spec["speed"], level, run_dir, events, halt, levels,
-                                        context, host)
+                                        context, host, speed_server(profile, build, weights), schedule.gives_way(flags))
             if watch:
                 watch.phase = "quality"
         sampler = host.sampler(interval_ms=1000)
@@ -510,7 +577,7 @@ def execute(run_id):
                 give_way(db, run, events, [{"name": f"a box with under {RAM_FLOOR_GB:.0f} GB free"}], host,
                          retry_delay("memory"))
                 return
-            give_way(db, run, events, watch.found if watch else [], host)
+            give_way(db, run, events, halt.found or (watch.found if watch else []), host)
             return
         if runner.drained:
             park_for_window(db, run, events, window, host)

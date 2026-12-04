@@ -6,7 +6,9 @@ import pandas as pd
 from openai import AsyncOpenAI
 
 from . import datasets, hosts, paths, suite, swap
-from .engine import reasoning_of, request_kwargs
+from .engine import ServerGone, reasoning_of, request_kwargs
+
+SWAP_RETRIES = 2
 
 
 class Filler:
@@ -36,9 +38,15 @@ class SpeedRun:
     """Greedy decoding throughout, so the same prompt produces the same tokens and drafter acceptance stays comparable between runs."""
 
     def __init__(self, profile, spec, effort, run_id, report, abort, levels=None, context=None, host=None,
-                 partial=None):
+                 partial=None, done=None, server=None, yields=True):
         self.profile = profile
         self.partial = partial
+        self.done = done or {}
+        self.server_key = server
+        self.yields = yields
+        self.pinned = None
+        self.beside = []
+        self.session = int(time.time())
         self.host = host or hosts.for_profile(profile)
         self.spec = spec
         self.levels = list(levels or spec["concurrency"])
@@ -53,9 +61,70 @@ class SpeedRun:
         self.contention = []
 
     def tag(self):
-        """Every request opens with a unique line so no prefix-cache hit flatters prefill."""
+        """Every request opens with a unique line so no prefix-cache hit flatters prefill, across the sessions of a
+        resumed run as well as within one."""
         self.counter += 1
-        return f"Request {self.run_id}-{self.counter}."
+        return f"Request {self.run_id}-{self.session}-{self.counter}."
+
+    def pin(self):
+        """Notes which server is answering and what else llama-swap holds beside it, so a row measured across a
+        reload is never kept and whatever took the card's place can be named."""
+        try:
+            self.pinned, self.beside = self.host.instance(), self.host.others()
+        except OSError:
+            self.pinned, self.beside = None, []
+
+    def moved(self):
+        """Whether the model was swapped out since it was pinned: a client asked llama-swap for another model, and the
+        row in flight timed a reload instead of the model. llama-swap failing to answer for a moment is not evidence of
+        either."""
+        try:
+            return self.host.instance() != self.pinned
+        except OSError:
+            return False
+
+    def taken_by(self):
+        """What a client asked llama-swap for instead, as the halt names it."""
+        try:
+            rivals = [name for name in self.host.others() if name not in self.beside]
+        except OSError:
+            rivals = []
+        return [{"name": f"{name} (another client asked llama-swap for it)"} for name in rivals] or [
+            {"name": "another model a client asked llama-swap for"}]
+
+    async def measured(self, take):
+        """One row, or None once the run has given way. A row whose model was swapped out under it measured a reload,
+        so it is dropped: a run that gives way stops there and leaves the card to the client that asked, and one
+        holding the card loads the model again and measures the row anew, a few times at most."""
+        for _ in range(SWAP_RETRIES + 1):
+            row = await take()
+            if not self.moved():
+                return row
+            if self.yields:
+                self.abort.set("swapped", self.taken_by())
+                return None
+            await asyncio.to_thread(self.host.ensure_loaded)
+            self.pin()
+        raise ServerGone(f"the model was swapped out under {SWAP_RETRIES + 1} measurements in a row")
+
+    def carried(self, results):
+        """Moves the clean rows an earlier session of this run measured on the same server into this one, so giving
+        way costs the row in flight and not the phase. Rows that failed are measured again; sustained decode is one
+        protocol from a cold device, so it is kept only whole."""
+        done = self.done
+        if not done or done.get("server") != self.server_key:
+            return 0
+        clean = lambda rows: [row for row in rows or [] if not row.get("error")]
+        results["single"] = clean(done.get("single"))
+        results["concurrency"] = [row for row in done.get("concurrency") or [] if row.get("streams")]
+        results["depth"] = clean(done.get("depth"))
+        sustain = self.spec.get("sustain")
+        if sustain and len(clean(done.get("sustain"))) >= sustain["reps"]:
+            results["sustain"] = clean(done.get("sustain"))
+        results["cooldowns"] = list(done.get("cooldowns") or [])
+        self.earlier_telemetry = list(done.get("telemetry") or [])
+        self.contention = list(done.get("contention") or [])
+        return sum(len(results[block]) for block in ("single", "concurrency", "depth", "sustain"))
 
     def counters(self):
         return swap.spec_counters(self.profile.id) if self.profile.engine == "sglang" else None
@@ -127,7 +196,9 @@ class SpeedRun:
                 return
             if index:
                 await asyncio.sleep(spec.get("gap_s", 1))
-            row = await self.stream_once(text, spec["max_tokens"])
+            row = await self.measured(lambda: self.stream_once(text, spec["max_tokens"]))
+            if row is None:
+                return
             row.update(index=index, **sampler.window(row["start"], row["end"]))
             results["sustain"].append(row)
             step()
@@ -143,9 +214,13 @@ class SpeedRun:
         sustain = self.spec.get("sustain")
         total = (len(prompts) * self.spec["reps"] + len(self.levels) * self.spec["rounds"]
                  + len(depths) * self.spec["depth_reps"] + (sustain["reps"] if sustain else 0))
-        progress = {"done": 0}
         results = {"single": [], "concurrency": [], "depth": [], "sustain": [], "cooldowns": [],
-                   "depths_skipped": sorted(set(self.spec["depths"]) - set(depths))}
+                   "depths_skipped": sorted(set(self.spec["depths"]) - set(depths)), "server": self.server_key}
+        self.earlier_telemetry = []
+        progress = {"done": self.carried(results)}
+        single_done = {(row["prompt"], row["rep"]) for row in results["single"]}
+        rounds_done = {(row["concurrency"], row["round"]) for row in results["concurrency"]}
+        depths_done = {(row["depth"], row["rep"]) for row in results["depth"]}
 
         def step():
             progress["done"] += 1
@@ -156,18 +231,25 @@ class SpeedRun:
         try:
             await self.stream_once("Say hello in five words.", 64)
             await self.stream_once(prompts["code-v1"], 256)
-            self.report("speed", 0, total)
-            if sustain:
+            self.pin()
+            self.report("speed", progress["done"], total)
+            if sustain and not results["sustain"]:
                 results["cooldowns"].append({"before": "sustain", **self.cool()})
                 await self.sustained(prompts["prose-v1"], sustain, sampler, results, step)
+                if self.abort.is_set():
+                    return results
                 results["cooldowns"].append({"before": "throughput", **self.cool()})
             for name, text in prompts.items():
                 for rep in range(self.spec["reps"]):
                     if self.abort.is_set():
                         return results
+                    if (name, rep) in single_done:
+                        continue
                     self.note_contention()
                     before = self.counters()
-                    row = await self.stream_once(text, self.spec["max_tokens"])
+                    row = await self.measured(lambda: self.stream_once(text, self.spec["max_tokens"]))
+                    if row is None:
+                        return results
                     row.update(prompt=name, rep=rep, **sampler.window(row["start"], row["end"]))
                     row["accept_length"] = swap.accept_length(before, self.counters())
                     results["single"].append(row)
@@ -177,10 +259,14 @@ class SpeedRun:
                 for round_index in range(self.spec["rounds"]):
                     if self.abort.is_set():
                         return results
+                    if (level, round_index) in rounds_done:
+                        continue
                     self.note_contention()
                     before = self.counters()
-                    streams = await asyncio.gather(*(self.stream_once(texts[index % len(texts)], self.spec["max_tokens"])
-                                                     for index in range(level)))
+                    streams = await self.measured(lambda: asyncio.gather(
+                        *(self.stream_once(texts[index % len(texts)], self.spec["max_tokens"]) for index in range(level))))
+                    if streams is None:
+                        return results
                     good = [stream for stream in streams if not stream.get("error")]
                     if good:
                         start = min(stream["start"] for stream in good)
@@ -198,11 +284,15 @@ class SpeedRun:
                 for rep in range(self.spec["depth_reps"]):
                     if self.abort.is_set():
                         return results
+                    if (depth, rep) in depths_done:
+                        continue
                     self.note_contention()
                     content = filler.build(depth, f"{depth}-{rep}") + (
                         "\n\nSummarize the main subjects covered by the questions above as a detailed bulleted list.")
                     before = self.counters()
-                    row = await self.stream_once(content, self.spec["depth_max_tokens"])
+                    row = await self.measured(lambda: self.stream_once(content, self.spec["depth_max_tokens"]))
+                    if row is None:
+                        return results
                     row.update(depth=depth, rep=rep, **sampler.window(row["start"], row["end"]))
                     row["accept_length"] = swap.accept_length(before, self.counters())
                     if row.get("ttft_s") and row.get("prompt_tokens"):
@@ -210,7 +300,8 @@ class SpeedRun:
                     results["depth"].append(row)
                     step()
         finally:
-            results["telemetry"] = sampler.timeline()
+            results["telemetry"] = self.earlier_telemetry + sampler.timeline()
             sampler.close()
             results["contention"] = self.contention
+            self.keep(results)
         return results

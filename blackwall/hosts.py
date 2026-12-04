@@ -30,6 +30,13 @@ class GpuHost:
     def server_info(self):
         return swap.server_info(self.profile.id)
 
+    def instance(self):
+        """The server answering for this model right now, or None while it is not loaded; see swap.instance."""
+        return swap.instance(self.profile.id)
+
+    def others(self):
+        return swap.others(self.profile.id)
+
     def kv_unified(self):
         """Whether the server shares one cache across its slots, which decides how much work can be in flight."""
         return any(flag in (self.profile.cmd or "") for flag in ("-kvu", "--kv-unified"))
@@ -108,6 +115,14 @@ class PhoneHost:
 
     def server_info(self):
         return swap.direct_info(self.device.server_url)
+
+    def instance(self):
+        """A phone serves one model from one app with nothing in front of it to swap it out; the app being killed is
+        the phone guard's to notice."""
+        return "phone"
+
+    def others(self):
+        return []
 
     def kv_unified(self):
         return any(flag in ("-kvu", "--kv-unified") for flag in (self.profile.phone or {}).get("extra_args") or [])

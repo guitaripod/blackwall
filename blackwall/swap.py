@@ -1,8 +1,10 @@
 import json
 import re
+import subprocess
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlparse
 
 from . import paths
 
@@ -33,6 +35,36 @@ def reachable():
 
 def running():
     return json.loads(get("/running")).get("running", [])
+
+
+def listener(port):
+    """The pid listening on a local TCP port, read off `ss`; None when nothing listens there or ss cannot say."""
+    if not port:
+        return None
+    try:
+        shown = subprocess.run(["ss", "-ltnpH", f"sport = :{port}"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    found = re.search(r"pid=(\d+)", shown)
+    return int(found.group(1)) if found else None
+
+
+def instance(model):
+    """What llama-swap serves `model` from right now: its proxy address and the pid listening there, or None while the
+    model is not loaded and ready. A model llama-swap stopped and started again comes back on the same port under a new
+    pid, so two equal instances mean nothing reloaded in between. Raises OSError when llama-swap cannot be asked."""
+    for entry in running():
+        if entry.get("model") == model:
+            if entry.get("state") != "ready":
+                return None
+            proxy = entry.get("proxy") or ""
+            return [proxy, listener(urlparse(proxy).port)]
+    return None
+
+
+def others(model):
+    """Every other model llama-swap has loaded or is loading."""
+    return sorted(entry["model"] for entry in running() if entry.get("model") != model)
 
 
 def ensure_loaded(model, timeout=1800):
