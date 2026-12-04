@@ -3,11 +3,18 @@
   <id>https://guitaripod.github.io/blackwall/</id>
   <title>Blackwall</title>
   <subtitle>New results on one NVIDIA RTX PRO 6000 Blackwell, in the order they finished.</subtitle>
-  <updated>2026-11-26T21:22:29Z</updated>
+  <updated>2026-12-04T06:22:12Z</updated>
   <author><name>Blackwall</name></author>
   <generator version="2.6.0">blackwall</generator>
   <link rel="self" type="application/atom+xml" href="https://guitaripod.github.io/blackwall/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://guitaripod.github.io/blackwall/"/>
+  <entry>
+    <id>tag:guitaripod.github.io,2026-12-04:run/20261204-060314-qwen4-35b-a3b-gguf</id>
+    <title>Qwen4 35B: 62.5 quality (debut)</title>
+    <updated>2026-12-04T06:22:12Z</updated>
+    <link rel="alternate" href="https://guitaripod.github.io/blackwall/#qwen4-35b-a3b-gguf~none"/>
+    <summary>None effort, suite full/v1. Quality index 62.5 (95% interval 58.9 to 66.0). 155 tok/s decoding one request, 352 tok/s at peak, 0.50 Wh per correct answer. First time this model is on the board. Measured on NVIDIA RTX PRO 6000 Blackwell Workstation Edition, driver 620.73.04, llama.cpp b1-59b7165.</summary>
+  </entry>
   <entry>
     <id>tag:guitaripod.github.io,2026-11-26:run/20261126-173310-inkling-2-mini-26b-gguf</id>
     <title>Inkling 2 Mini 26B: 78.7 quality</title>
@@ -210,12 +217,5 @@
     <updated>2026-09-13T12:31:47Z</updated>
     <link rel="alternate" href="https://guitaripod.github.io/blackwall/#sglang-muse30b~max"/>
     <summary>Max effort, suite full/v1. Quality index 71.6 (95% interval 68.4 to 74.7). 143 tok/s decoding one request, 680 tok/s at peak, 2.73 Wh per correct answer. First time this model is on the board. Measured on NVIDIA RTX PRO 6000 Blackwell Workstation Edition, driver 610.57.04, SGLang c0ead5877.</summary>
-  </entry>
-  <entry>
-    <id>tag:guitaripod.github.io,2026-09-12:run/20260911-233400-pennyroyal</id>
-    <title>Qwen 3.8 27B: 81.0 quality (new best)</title>
-    <updated>2026-09-12T14:09:42Z</updated>
-    <link rel="alternate" href="https://guitaripod.github.io/blackwall/#pennyroyal~max"/>
-    <summary>Max effort, suite full/v1. Quality index 81.0 (95% interval 78.2 to 83.6). 157 tok/s decoding one request, 400 tok/s at peak, 2.67 Wh per correct answer. The best quality index on this card at this effort so far. Measured on NVIDIA RTX PRO 6000 Blackwell Workstation Edition, driver 610.57.04.</summary>
   </entry>
 </feed>
