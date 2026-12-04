@@ -25,8 +25,11 @@ EFFORT_OFF = "none"
 
 def resolve_effort(profile, requested):
     """Turns "max"/"min" into the model's own top or bottom level from its declared effort list; a named level must be one
-    it declares, and "none" needs a template that can switch thinking off."""
+    it declares, and "none" needs a template that can switch thinking off. A board effort the template lacks (Qwen4 has
+    no medium) resolves through the model's effort_aliases to the level that stands in for it."""
     levels = profile.efforts
+    if requested in profile.effort_aliases:
+        return profile.effort_aliases[requested]
     if requested == EFFORT_OFF:
         if EFFORT_OFF in levels or profile.thinking in ("qwen", "nemotron", "none"):
             return EFFORT_OFF

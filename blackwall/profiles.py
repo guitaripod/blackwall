@@ -18,6 +18,7 @@ class Profile:
     thinking: str
     context: int | None
     efforts: list = field(default_factory=list)
+    effort_aliases: dict = field(default_factory=dict)
     hf_id: str | None = None
     quantization: str | None = None
     spec: dict = field(default_factory=dict)
@@ -143,6 +144,7 @@ def phone_profile(model_id, user):
         thinking=user.get("thinking") or "none",
         context=user.get("context") or request.get("n_ctx"),
         efforts=list(user.get("efforts") or []),
+        effort_aliases=dict(user.get("effort_aliases") or {}),
         hf_id=user.get("hf_id"),
         quantization=user.get("quantization"),
         spec=user.get("spec") or {},
@@ -168,6 +170,7 @@ def remote_profile(model_id, user):
         thinking=user.get("thinking") or "none",
         context=user.get("context"),
         efforts=list(user.get("efforts") or []),
+        effort_aliases=dict(user.get("effort_aliases") or {}),
         hf_id=user.get("hf_id"),
         quantization=user.get("quantization"),
         spec=user.get("spec") or {},
@@ -215,6 +218,7 @@ def resolve(model_id):
         thinking=user.get("thinking") or thinking_style(omp_format),
         context=user.get("context") or omp.get("contextWindow"),
         efforts=list(user.get("efforts") or (omp.get("thinking") or {}).get("efforts") or []),
+        effort_aliases=dict(user.get("effort_aliases") or {}),
         hf_id=user.get("hf_id"),
         quantization=user.get("quantization"),
         spec=user.get("spec") or {},

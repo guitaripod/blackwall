@@ -30,6 +30,15 @@ def test_undeclared_levels_are_rejected_and_undeclared_models_pass_through():
         resolve_effort(profile(efforts=()), "max")
 
 
+def test_a_board_effort_the_template_lacks_runs_at_the_level_aliased_to_it():
+    qwen4 = Profile(id="q", name="q", engine="llama.cpp", thinking="qwen", context=None,
+                    efforts=["low", "high", "xhigh"], effort_aliases={"medium": "high"})
+    assert resolve_effort(qwen4, "medium") == "high"
+    assert resolve_effort(qwen4, "max") == "xhigh"
+    with pytest.raises(ValueError, match="takes low, high, xhigh"):
+        resolve_effort(qwen4, "minimal")
+
+
 def test_levels_reach_the_request_unchanged():
     kwargs = request_kwargs(profile(), "xhigh")
     assert kwargs["extra_body"]["chat_template_kwargs"]["reasoning_effort"] == "xhigh"
