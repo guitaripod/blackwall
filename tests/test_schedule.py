@@ -44,7 +44,7 @@ def world(monkeypatch, tmp_path):
     monkeypatch.setattr(schedule.swap, "unload", lambda: actions.append(("unload",)))
     monkeypatch.setattr(schedule, "remove_timer", lambda: actions.append(("timer off",)))
     monkeypatch.setattr(schedule.notify, "send", lambda *args, **kwargs: actions.append(("notify",)))
-    monkeypatch.setattr(schedule.gpu, "contention", lambda: [])
+    monkeypatch.setattr(schedule.gpu, "contention", lambda strict=True: [])
     return store.connect(), actions
 
 
@@ -123,16 +123,28 @@ def test_the_deadline_is_the_end_of_the_open_window():
 def test_runs_that_give_way_wait_while_other_work_holds_the_gpu(world, monkeypatch):
     db, actions = world
     busy = [[{"name": "Borderlands4.exe"}]]
-    monkeypatch.setattr(schedule.gpu, "contention", lambda: busy[0])
+    monkeypatch.setattr(schedule.gpu, "contention", lambda strict=True: busy[0])
     add(db, "polite", "scheduled", datetime(2026, 9, 12, 3, 0), **{"yield": True})
     assert schedule.tick(db, datetime(2026, 9, 12, 3, 0)) is None
     busy[0] = []
     assert schedule.tick(db, datetime(2026, 9, 12, 3, 5)) == "polite"
 
 
+def test_a_run_past_speed_starts_beside_work_that_only_spoils_a_speed_number(world, monkeypatch):
+    db, actions = world
+    asked = []
+    monkeypatch.setattr(schedule.gpu, "contention",
+                        lambda strict=True: asked.append(strict) or ([{"name": "swtor.exe"}] if strict else []))
+    add(db, "measuring", "scheduled", datetime(2026, 9, 12, 3, 0))
+    assert schedule.tick(db, datetime(2026, 9, 12, 3, 0)) is None and asked == [True]
+    (schedule.paths.RUNS / "measuring").mkdir(parents=True, exist_ok=True)
+    (schedule.paths.RUNS / "measuring" / "speed.json").write_text("{}")
+    assert schedule.tick(db, datetime(2026, 9, 12, 3, 5)) == "measuring" and asked[-1] is False
+
+
 def test_a_run_gives_way_unless_it_asked_to_keep_the_gpu(world, monkeypatch):
     db, actions = world
-    monkeypatch.setattr(schedule.gpu, "contention", lambda: [{"name": "Borderlands4.exe"}])
+    monkeypatch.setattr(schedule.gpu, "contention", lambda strict=True: [{"name": "Borderlands4.exe"}])
     add(db, "default", "scheduled", datetime(2026, 9, 12, 3, 0))
     assert schedule.gives_way({}) and not schedule.gives_way({"yield": False})
     assert schedule.tick(db, datetime(2026, 9, 12, 3, 0)) is None

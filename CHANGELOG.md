@@ -6,6 +6,7 @@ All notable changes to Blackwall are listed here, newest first. The format follo
 
 ### Added
 - **A note on a run shows as a mark on its row.** `blackwall run --note` was stored but never reached the board; the note now follows the run onto it, drawn as an amber asterisk after the quality index with the note as its tooltip and in the model's detail, so a score measured under a caveat says so where it is read.
+- **A light game can share the card with a quality pass.** `share_card = ["swtor.exe"]` in `config.toml` names programs a run past its speed phase keeps going beside instead of giving way to, and a parked run starts again while they play; their share of the SMs no longer counts toward the 60% that stops a run either, which is how SWTOR at 30–55% plus a browser tab used to park it. A speed measurement still waits for them, and a card they leave with under 4 GB of VRAM still stops the run.
 - **A board effort a template lacks can stand in for one it has.** `effort_aliases = { medium = "high" }` in a model's `models.toml` entry runs `--effort medium` at the template's `high` and ranks it under medium. Qwen4's template takes only off, low, high and xhigh and refuses anything else, and its everyday thinking level is high, so that is the level comparable with the other models' medium; the launch line shows it as `at effort medium (high)`.
 
 ### Fixed

@@ -5,6 +5,8 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+from . import notify
+
 SERVER_PROCESS_NAMES = ("sglang", "llama-server", "llama-swap", "vllm")
 DISPLAY_PROCESS_NAMES = ("kwin_wayland", "kwin_x11", "Xwayland", "Xorg", "gnome-shell", "mutter", "sway", "Hyprland",
                          "niri", "weston")
@@ -223,12 +225,21 @@ def starved(room):
              "severity": "severe"}]
 
 
+def shared_programs():
+    """The programs a quality pass shares the card with instead of giving way to, from `share_card = [...]` in
+    config.toml: a light game played beside a run. A speed number is still never measured through them, and a card
+    they leave short of VRAM still stops the run."""
+    return {str(name).lower() for name in notify.settings().get("share_card") or []}
+
+
 def contention(samples=3, strict=True):
     """Other GPU work big enough to matter. Strict is for speed: anything sharing the card spoils the number. Relaxed
     is for quality, where only work that could starve the server (most of the SMs, or most of the free VRAM) stops a
     run, so a browser tab no longer parks a three-hour quality pass for ten minutes a time."""
+    shared = set() if strict else shared_programs()
     candidates = [process for process in processes(samples)
-                  if not process["server"] and process["name"] not in DISPLAY_PROCESS_NAMES]
+                  if not process["server"] and process["name"] not in DISPLAY_PROCESS_NAMES
+                  and process["name"].lower() not in shared]
     return blocking(candidates, strict) or starved(free_mib())
 
 

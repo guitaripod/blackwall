@@ -284,6 +284,12 @@ def one_tick_at_a_time():
         yield True
 
 
+def measures_speed_next(run):
+    """Whether a run would measure speed when it starts: it asked for speed and has no speed result yet. Such a run waits
+    for anything sharing the card; one past speed waits only for work that could starve its server."""
+    return units.measures_speed(run) and not (paths.RUNS / run["id"] / "speed.json").exists()
+
+
 def tick(db, moment=None, failed=None):
     """Pauses runs whose window has closed, then starts every due scheduled run whose device is free; returns the
     first one it started. A phone and the card are separate machines, so one never waits for the other. failed names
@@ -301,7 +307,7 @@ def start_due(db, moment, failed):
     started = None
     waiting = sorted((run for run in runs if run["status"] == "scheduled" and due(run, moment)),
                      key=lambda run: ((run.get("flags") or {}).get("not_before") or 0, run.get("created") or 0))
-    contended = None
+    contended = {}
     for run in waiting:
         device = units.device_class(run)
         if units.busy(runs, device, speed=units.measures_speed(run)):
@@ -315,8 +321,10 @@ def start_due(db, moment, failed):
             store.update_run(db, run["id"], flags={**flags, "not_before": later})
             continue
         if gives_way(flags) and units.device_class(run) == units.GPU_CLASS:
-            contended = gpu.contention() if contended is None else contended
-            if contended:
+            strict = measures_speed_next(run)
+            if strict not in contended:
+                contended[strict] = gpu.contention(strict=strict)
+            if contended[strict]:
                 continue
         store.update_run(db, run["id"], status="queued", error=None)
         units.spawn(run["id"], False)

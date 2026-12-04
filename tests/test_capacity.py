@@ -162,3 +162,17 @@ def test_the_watch_follows_the_phase_it_is_told_to_be_in(monkeypatch):
     wait_for(lambda: len(seen) >= count + 2)
     watch.stop()
     assert seen[0] is False and seen[-1] is True
+
+
+def test_a_program_named_in_share_card_never_stops_a_quality_pass_but_still_stops_speed(monkeypatch):
+    game = PMON.replace("Borderlands4.exe", "swtor.exe")
+    monkeypatch.setattr(gpu.subprocess, "run", lambda *args, **kwargs: SimpleNamespace(stdout=game, returncode=0))
+    arguments = {777777: ["/mnt/sglang/.venv/bin/python", "-m", "sglang", "serve"], 2959442: ["C:\\swtor\\swtor.exe"]}
+    monkeypatch.setattr(gpu, "argv", lambda pid: arguments.get(pid, []))
+    monkeypatch.setattr(gpu, "parent_of", lambda pid: 1)
+    monkeypatch.setattr(gpu, "free_mib", lambda: 60_000)
+    monkeypatch.setattr(gpu.notify, "settings", lambda: {"share_card": ["SWTOR.exe"]})
+    assert gpu.contention(strict=False) == []
+    assert [process["name"] for process in gpu.contention(strict=True)] == ["swtor.exe"]
+    monkeypatch.setattr(gpu, "free_mib", lambda: 2_048)
+    assert gpu.describe_contention(gpu.contention(strict=False)) == "a card with 2.0 GB free"
