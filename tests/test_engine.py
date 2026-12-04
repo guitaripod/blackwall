@@ -233,7 +233,13 @@ def test_output_the_server_cannot_parse_is_retried_then_scored_zero_not_a_dead_s
 
 
 
-def test_answers_that_outgrow_a_shared_cache_together_go_again_one_at_a_time(tmp_path):
+OVERFLOWS = ("Error code: 500 - Context size has been exceeded.",
+             "Error code: 500 - {'error': {'code': 500, 'message': 'got exception: speculative batch index 8 is not "
+             "inside the current sub-batch [0, 8)', 'type': 'server_error'}}")
+
+
+@pytest.mark.parametrize("overflow", OVERFLOWS)
+def test_answers_that_outgrow_a_shared_cache_together_go_again_one_at_a_time(tmp_path, overflow):
     instance = QualityRunner(profile(), tmp_path, "medium", lambda *args: None, threading.Event(), slots=4)
     flight = {"now": 0, "most": 0}
 
@@ -245,7 +251,7 @@ def test_answers_that_outgrow_a_shared_cache_together_go_again_one_at_a_time(tmp
         flight["now"] -= 1
         if crowded:
             raise openai.InternalServerError(
-                "Error code: 500 - Context size has been exceeded.",
+                overflow,
                 response=httpx.Response(500, request=httpx.Request("POST", "http://swap/v1/chat/completions")), body=None)
         return response(message("Answer: A"))
 

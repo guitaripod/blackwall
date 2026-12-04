@@ -13,7 +13,7 @@ from . import gpu, paths, scoring, suite, tool_cases
 CONTEXT_ERROR_WORDS = ("context", "too long", "maximum", "exceeds", "max_tokens")
 TEMPLATE_ERROR_WORDS = ("template", "parser", "alternate", "role")
 UNPARSED_WORDS = ("does not match the expected",)
-OVERFLOW_WORDS = ("context size has been exceeded",)
+OVERFLOW_WORDS = ("context size has been exceeded", "speculative batch index")
 MIN_ANSWER_TOKENS = 2048
 ANSWER_RESERVE = 16384
 TYPICAL_PROMPT = 1024
@@ -119,7 +119,9 @@ def unparsed_output(error):
 def pool_overflow(error):
     """Answers in flight together outgrew the cache they share: llama.cpp with --kv-unified fails every request in the
     batch at once when the pool fills, although each would fit alone. The server is fine and so are the questions,
-    so they go again one at a time."""
+    so they go again one at a time. With MTP drafting the same overflow surfaces as "speculative batch index N is not
+    inside the current sub-batch": a full pool makes the server split its batch, which its drafting cannot follow
+    (llama.cpp issue 24840), and it aborts every request in flight."""
     return (isinstance(error, openai.InternalServerError)
             and any(word in str(error).lower() for word in OVERFLOW_WORDS))
 
