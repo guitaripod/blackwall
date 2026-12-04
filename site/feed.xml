@@ -3,11 +3,18 @@
   <id>https://guitaripod.github.io/blackwall/</id>
   <title>Blackwall</title>
   <subtitle>New results on one NVIDIA RTX PRO 6000 Blackwell, in the order they finished.</subtitle>
-  <updated>2026-12-04T06:22:12Z</updated>
+  <updated>2026-12-04T21:21:30Z</updated>
   <author><name>Blackwall</name></author>
   <generator version="2.6.0">blackwall</generator>
   <link rel="self" type="application/atom+xml" href="https://guitaripod.github.io/blackwall/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://guitaripod.github.io/blackwall/"/>
+  <entry>
+    <id>tag:guitaripod.github.io,2026-12-04:run/20261204-085952-qwen4-35b-a3b-think-gguf</id>
+    <title>Qwen4 35B: 81.6 quality (new best)</title>
+    <updated>2026-12-04T21:21:30Z</updated>
+    <link rel="alternate" href="https://guitaripod.github.io/blackwall/#qwen4-35b-a3b-think-gguf~medium"/>
+    <summary>Medium effort, suite full/v1. Quality index 81.6 (95% interval 78.8 to 84.3). 181 tok/s decoding one request, 510 tok/s at peak, 2.63 Wh per correct answer. The best quality index on this card at this effort so far. Measured on NVIDIA RTX PRO 6000 Blackwell Workstation Edition, driver 620.73.04, llama.cpp b1-59b7165.</summary>
+  </entry>
   <entry>
     <id>tag:guitaripod.github.io,2026-12-04:run/20261204-060314-qwen4-35b-a3b-gguf</id>
     <title>Qwen4 35B: 62.5 quality (debut)</title>
@@ -210,12 +217,5 @@
     <updated>2026-09-14T17:47:12Z</updated>
     <link rel="alternate" href="https://guitaripod.github.io/blackwall/#lfm2-1_2b-gguf~medium"/>
     <summary>Medium effort, suite full/v1. Quality index 7.7 (95% interval 5.3 to 10.4). 4.22 Wh per correct answer. The best quality index on this card at this effort so far. Measured on NVIDIA RTX PRO 6000 Blackwell Workstation Edition, driver 610.57.04, llama.cpp b50-5266f24.</summary>
-  </entry>
-  <entry>
-    <id>tag:guitaripod.github.io,2026-09-13:run/20260912-203516-sglang-muse30b</id>
-    <title>Muse Glimmer 30B: 71.6 quality (debut)</title>
-    <updated>2026-09-13T12:31:47Z</updated>
-    <link rel="alternate" href="https://guitaripod.github.io/blackwall/#sglang-muse30b~max"/>
-    <summary>Max effort, suite full/v1. Quality index 71.6 (95% interval 68.4 to 74.7). 143 tok/s decoding one request, 680 tok/s at peak, 2.73 Wh per correct answer. First time this model is on the board. Measured on NVIDIA RTX PRO 6000 Blackwell Workstation Edition, driver 610.57.04, SGLang c0ead5877.</summary>
   </entry>
 </feed>
