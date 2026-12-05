@@ -55,12 +55,13 @@ body.bare canvas { width: 1200px; border: 0; border-radius: 0; }
 <main>
   <h1 id="title">Comparison card</h1>
   <div class="controls">
-    <label>Effort<select id="effort"></select></label>
+    <label id="effort-label">Effort<select id="effort"></select></label>
     <label>Show<select id="show">
       <option value="wall">The wall</option>
       <option value="many">A ranking</option>
       <option value="two">Head to head</option>
       <option value="one">One model</option>
+      <option value="efforts">Every effort</option>
     </select></label>
     <label id="count-label">How many<select id="count"></select></label>
     <label id="left-label">Left<select id="left"></select></label>
@@ -83,7 +84,10 @@ const view = SUITES[CURRENT] || { efforts: [], rankings: {}, indexTasks: [], tas
 const canvas = document.getElementById("card");
 const context = canvas.getContext("2d");
 const MODES = ["wall", "many", "two", "one"];
-const NEEDS = { wall: 2, many: 3, two: 2, one: 1 };
+const NEEDS = { wall: 2, many: 3, two: 2, one: 1, efforts: 1 };
+const EFFORT_ORDER = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+const SERIES = ["#76b900", "#19d3ff", "#ffb020", "#c084fc"];
+const MOST_FAMILIES = SERIES.length;
 const state = { effort: null, mode: "wall", models: [] };
 
 function ranking() {
@@ -502,7 +506,258 @@ function drawWall(list) {
   text(`${list.length} models${when ? " · " + when : ""}`, W - 56, H - 28, { size: 13, family: "mono", color: "muted", align: "right" });
 }
 
+function effortRank(effort) {
+  const at = EFFORT_ORDER.indexOf(effort);
+  return at < 0 ? EFFORT_ORDER.length : at;
+}
+
+function familyName(model) {
+  /* The name a model's efforts share: the short name, plus "Uncensored" so a model and its abliterated twin, which
+     never share runs, stay two families on the card. */
+  const parts = (model.name || model.id).split(" · ");
+  return parts[0] + (parts.includes("Uncensored") ? " Uncensored" : "");
+}
+
+function families() {
+  /* One entry per model across every effort it was ranked at. A model's efforts can sit under different llama-swap
+     ids (Qwen4 thinks under one id and answers straight under another) or one id can be rebuilt between efforts, so
+     runs join a family when they share either the id or the full descriptor. */
+  const groups = [];
+  for (const effort of view.efforts || []) {
+    for (const model of view.rankings[effort] || []) {
+      if ((model.index || {}).value == null || (model.deviceClass && model.deviceClass !== "gpu")) continue;
+      const matches = groups.filter(group => group.ids.has(model.id) || group.names.has(model.name));
+      const group = matches[0] || { ids: new Set(), names: new Set(), byEffort: {} };
+      if (!matches.length) groups.push(group);
+      for (const other of matches.slice(1)) {
+        other.ids.forEach(id => group.ids.add(id));
+        other.names.forEach(name => group.names.add(name));
+        for (const [level, entry] of Object.entries(other.byEffort)) group.byEffort[level] = group.byEffort[level] || entry;
+        groups.splice(groups.indexOf(other), 1);
+      }
+      group.ids.add(model.id);
+      group.names.add(model.name);
+      const held = group.byEffort[effort];
+      if (!held || ((model.run || {}).finished || 0) > ((held.run || {}).finished || 0)) group.byEffort[effort] = model;
+    }
+  }
+  return groups.map(group => {
+    const rows = Object.entries(group.byEffort).map(([effort, model]) => ({ effort, model }))
+      .sort((one, two) => effortRank(one.effort) - effortRank(two.effort) || one.effort.localeCompare(two.effort));
+    const top = rows[rows.length - 1].model;
+    return { key: top.id, ids: [...group.ids], rows, name: familyName(top),
+             best: Math.max(...rows.map(row => row.model.index.value)),
+             finished: Math.max(...rows.map(row => (row.model.run || {}).finished || 0)) };
+  }).sort((one, two) => two.rows.length - one.rows.length || two.best - one.best);
+}
+
+function pickedFamilies() {
+  /* The families the link named, in its order; with none named, the two measured at the most efforts. */
+  const all = families();
+  const named = [];
+  for (const id of state.models) {
+    const family = all.find(entry => entry.ids.includes(id));
+    if (family && !named.includes(family)) named.push(family);
+  }
+  return (named.length ? named : all.slice(0, 2)).slice(0, MOST_FAMILIES);
+}
+
+function buildTags(family) {
+  /* What sets one effort's run apart from the family's others, when it was served differently: the engine, the
+     quantization or the context. Empty when every effort ran on the same build. */
+  const fields = [["engine", model => model.engine], ["quantization", model => model.quantization],
+                  ["context", model => (model.context ? Math.round(model.context / 1024) + "k" : null)]];
+  const differing = fields.filter(([, read]) => new Set(family.rows.map(row => read(row.model))).size > 1);
+  return family.rows.map(row => differing.map(([, read]) => read(row.model)).filter(Boolean).join(" "));
+}
+
+function placeLabels(marks, frame, lines) {
+  /* Each point's label goes in the first spot beside it that covers no other label, point or line, trying right and
+     left at growing heights; a label with no free spot within reach is left off rather than drawn over another. */
+  const busy = marks.map(m => [m.x - 7, m.y - 7, m.x + 7, m.y + 7]);
+  for (const line of lines) {
+    for (let index = 1; index < line.length; index += 1) {
+      const [a, b] = [line[index - 1], line[index]];
+      const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 4);
+      for (let step = 0; step <= steps; step += 1) {
+        const x = a.x + (b.x - a.x) * step / steps, y = a.y + (b.y - a.y) * step / steps;
+        busy.push([x - 2, y - 2, x + 2, y + 2]);
+      }
+    }
+  }
+  const clear = rect => rect[0] >= frame.x + 36 && rect[2] <= frame.x + frame.w
+    && !busy.some(other => rect[0] < other[2] && other[0] < rect[2] && rect[1] < other[3] && other[1] < rect[3]);
+  context.font = `600 ${13 * S}px "Atkinson Hyperlegible Mono", monospace`;
+  for (const mark of marks.slice().sort((one, two) => one.y - two.y)) {
+    const wide = context.measureText(mark.label).width / S;
+    const spots = [0, -14, 14, -26, 26, -40, 40].flatMap(lift => [
+      { at: mark.x + 11, align: "left", rect: [mark.x + 10, mark.y + lift - 8, mark.x + 12 + wide, mark.y + lift + 7] },
+      { at: mark.x - 11, align: "right", rect: [mark.x - 12 - wide, mark.y + lift - 8, mark.x - 10, mark.y + lift + 7] },
+    ].map(spot => ({ ...spot, y: mark.y + lift + 5 })));
+    const spot = spots.find(candidate => clear(candidate.rect));
+    if (!spot) continue;
+    busy.push(spot.rect);
+    text(mark.label, spot.at, spot.y, { size: 13, weight: 600, family: "mono", color: mark.colour, align: spot.align });
+  }
+}
+
+function effortChart(picked, frame) {
+  /* Quality against what an answer costs, one line per model through its efforts: thinking longer buys quality with
+     energy, and the slope says at what price. */
+  const points = picked.flatMap((family, at) => family.rows
+    .filter(row => ((row.model.energy || {}).perCorrect || {}).value != null)
+    .map(row => ({ family, colour: SERIES[at], effort: row.effort, x: row.model.energy.perCorrect.value,
+                   y: row.model.index.value, lo: row.model.index.lo ?? row.model.index.value,
+                   hi: row.model.index.hi ?? row.model.index.value })));
+  if (!points.length) return;
+  const { x: left, y: top, w: width, h: height } = frame;
+  const low = Math.min(...points.map(p => p.x)), high = Math.max(...points.map(p => p.x));
+  const logged = high / low > 6;
+  const xMin = logged ? low / 1.3 : 0, xMax = logged ? high * 1.3 : high * 1.12;
+  const scale = value => (logged ? Math.log(value) : value);
+  const yMin = Math.max(0, Math.floor((Math.min(...points.map(p => p.lo)) - 4) / 10) * 10);
+  const yMax = Math.min(100, Math.ceil((Math.max(...points.map(p => p.hi)) + 3) / 5) * 5);
+  const gx = value => left + 36 + ((scale(value) - scale(xMin)) / (scale(xMax) - scale(xMin))) * (width - 36 - 12);
+  const gy = value => top + height - 26 - ((value - yMin) / (yMax - yMin)) * (height - 26 - 12);
+  for (const value of ticks(yMin, yMax, 4)) {
+    box(left + 36, gy(value), width - 48, 1, "grid");
+    text(String(value), left + 28, gy(value) + 4, { size: 12, family: "mono", color: "muted", align: "right" });
+  }
+  const xTicks = logged ? [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].filter(value => value >= xMin && value <= xMax)
+    : ticks(0, xMax, 4);
+  for (const value of xTicks) {
+    box(gx(value), top + 12, 1, height - 38, "grid");
+    text(String(value), gx(value), top + height - 6, { size: 12, family: "mono", color: "muted", align: "center" });
+  }
+  for (const family of picked) {
+    const line = points.filter(p => p.family === family);
+    if (line.length < 2) continue;
+    context.save();
+    context.beginPath();
+    line.forEach((p, index) => context[index ? "lineTo" : "moveTo"](gx(p.x) * S, gy(p.y) * S));
+    context.strokeStyle = line[0].colour;
+    context.lineWidth = 2.5 * S;
+    context.lineJoin = "round";
+    context.shadowColor = line[0].colour;
+    context.shadowBlur = 8 * S;
+    context.stroke();
+    context.restore();
+  }
+  for (const p of points) {
+    box(gx(p.x) - 0.75, gy(p.hi), 1.5, gy(p.lo) - gy(p.hi), "#8c8c8c");
+    box(gx(p.x) - 6, gy(p.y) - 6, 12, 12, p.colour);
+  }
+  const lines = picked.map(family => points.filter(p => p.family === family).map(p => ({ x: gx(p.x), y: gy(p.y) })));
+  placeLabels(points.map(p => ({ x: gx(p.x), y: gy(p.y), label: p.effort, colour: p.colour })), frame, lines);
+  text("better ↖", left + 48, top + 26, { size: 13, family: "mono", color: "wall" });
+  text(`quality ↑   Wh per correct answer${logged ? " (log)" : ""} →`, left, top - 6, { size: 13, family: "mono", color: "muted" });
+}
+
+function clip(value, room, size) {
+  /* The tag cut to the room it has, ending in an ellipsis when it had to lose characters. */
+  context.font = `400 ${size * S}px "Atkinson Hyperlegible Mono", monospace`;
+  if (context.measureText(value).width / S <= room) return value;
+  let cut = value;
+  while (cut.length > 1 && context.measureText(cut + "…").width / S > room) cut = cut.slice(0, -1);
+  return cut.length > 1 ? cut + "…" : "";
+}
+
+function taskTable(family, top, right) {
+  /* One model alone has room to say where its thinking pays: every task's score at every effort, the best level
+     of each task in white. */
+  const tasks = view.indexTasks.filter(task => family.rows.some(row => row.model.tasks[task]));
+  if (!tasks.length) return;
+  const first = 160, span = (right - first) / tasks.length;
+  text("by task", 78, top, { size: 13, family: "mono", color: "muted" });
+  tasks.forEach((task, column) => text(view.taskShort[task] || task, first + (column + 1) * span, top,
+    { size: 12, family: "mono", color: "muted", align: "right" }));
+  family.rows.forEach((row, index) => {
+    const y = top + 34 * (index + 1);
+    text(row.effort, 78, y, { size: 16, family: "mono", color: "ink2" });
+    tasks.forEach((task, column) => {
+      const entry = row.model.tasks[task];
+      const best = Math.max(...family.rows.map(other => (other.model.tasks[task] || {}).value ?? -1));
+      text(entry ? entry.value.toFixed(1) : "–", first + (column + 1) * span, y,
+        { size: 16, family: "mono", color: entry && entry.value === best ? "ink" : "muted", align: "right" });
+    });
+  });
+}
+
+function drawEfforts(picked) {
+  /* Each model at every effort it was ranked at, against the others: the quality each level reached, what it gained
+     over the model's lowest level, and the energy an answer took, with the same story drawn as lines on the right. */
+  const first = picked[0].rows[0].model;
+  const where = first.stack && first.stack.gpu ? cardName(first.stack.gpu) : "RTX PRO 6000 Blackwell";
+  masthead(`suite ${DATA.suite || "full"} · every effort · ${where}`);
+  const qualityX = 340, barStart = 356, barEnd = 452, gainX = 524, costX = 640;
+  const head = 122;
+  text("effort", 78, head, { size: 13, family: "mono", color: "muted" });
+  text("quality", qualityX, head, { size: 13, family: "mono", color: "muted", align: "right" });
+  text("gain", gainX, head, { size: 13, family: "mono", color: "muted", align: "right" });
+  text("Wh/correct", costX, head, { size: 13, family: "mono", color: "muted", align: "right" });
+  const units = picked.reduce((sum, family) => sum + 1.3 + family.rows.length, 0) + 0.5 * (picked.length - 1);
+  const lone = picked.length === 1;
+  const taskRoom = lone ? 60 + 34 * picked[0].rows.length : 0;
+  const unit = Math.min(lone ? 48 : 44, (H - 62 - (head + 12) - taskRoom) / units);
+  const rowSize = Math.max(13, Math.min(18, unit * 0.52));
+  let y = head + 12;
+  picked.forEach((family, at) => {
+    if (at) {
+      y += unit * 0.5;
+      box(56, y - unit * 0.25, costX - 56, 1, "grid");
+    }
+    const centre = y + unit * 0.65;
+    dot(64, centre - 6, SERIES[at]);
+    const size = fit(family.name, costX - 80, Math.max(16, Math.min(24, unit * 0.68)), 600, "display");
+    text(family.name, 78, centre, { size, weight: 600, family: "display" });
+    y += unit * 1.3;
+    const tags = buildTags(family);
+    const floor = family.rows[0].model.index.value;
+    const peak = Math.max(...family.rows.map(row => row.model.index.value));
+    family.rows.forEach((row, index) => {
+      const base = y + unit * 0.68;
+      const width = text(row.effort, 78, base, { size: rowSize, family: "mono", color: "ink2" });
+      if (tags[index]) {
+        const room = qualityX - rowSize * 2.6 - (78 + width + 8);
+        text(clip(tags[index], room, 11), 78 + width + 8, base, { size: 11, family: "mono", color: "muted" });
+      }
+      const value = row.model.index.value;
+      const spread = half(row.model.index);
+      text(value.toFixed(1), qualityX, base, { size: rowSize + 5, weight: 700, family: "display",
+        color: value === peak ? "ink" : "ink2", align: "right" });
+      box(barStart, base - rowSize * 0.55, barEnd - barStart, rowSize * 0.45, "grid");
+      box(barStart, base - rowSize * 0.55, (barEnd - barStart) * Math.max(0.015, value / 100), rowSize * 0.45, SERIES[at]);
+      if (spread != null) {
+        const from = Math.max(0, value - spread), to = Math.min(100, value + spread);
+        box(barStart + (barEnd - barStart) * from / 100, base - rowSize * 0.55 - 3, (barEnd - barStart) * (to - from) / 100, 1.5, "ink2");
+      }
+      const gain = value - floor;
+      text(index ? (gain >= 0 ? "+" : "−") + Math.abs(gain).toFixed(1) : "–", gainX, base,
+        { size: rowSize, family: "mono", color: index ? (gain >= 0 ? SERIES[at] : "ink2") : "muted", align: "right" });
+      const cost = ((row.model.energy || {}).perCorrect || {}).value;
+      text(cost == null ? "–" : cost.toFixed(2), costX, base,
+        { size: rowSize, family: "mono", color: cost == null ? "muted" : "ink", align: "right" });
+      y += unit;
+    });
+  });
+  if (lone) taskTable(picked[0], y + 22, costX);
+  effortChart(picked, { x: 690, y: 140, w: W - 56 - 690, h: H - 140 - 62 });
+  const newest = Math.max(...picked.map(family => family.finished));
+  const when = newest > 0 ? new Date(newest * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  const runs = picked.reduce((sum, family) => sum + family.rows.length, 0);
+  text("guitaripod.github.io/blackwall   ·   gain: over the model's lowest effort", 56, H - 28,
+    { size: 13, family: "mono", color: "muted" });
+  text(`${runs} runs${when ? " · " + when : ""}`, W - 56, H - 28, { size: 13, family: "mono", color: "muted", align: "right" });
+}
+
 function draw() {
+  if (state.mode === "efforts") {
+    const picked = pickedFamilies();
+    context.fillStyle = PALETTE.page;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    if (!picked.length) return text("No finished run to show.", 56, 100, { size: 20, family: "display" });
+    return drawEfforts(picked);
+  }
   const list = chosen();
   context.fillStyle = PALETTE.page;
   context.fillRect(0, 0, canvas.width, canvas.height);
@@ -549,6 +804,10 @@ function settle() {
      resolve to the nearest thing that can actually be drawn. */
   const efforts = view.efforts || [];
   if (!efforts.includes(state.effort)) state.effort = efforts[0];
+  if (state.mode === "efforts") {
+    state.models = pickedFamilies().map(family => family.key);
+    return;
+  }
   const list = ranking();
   if (!MODES.includes(state.mode)) state.mode = "wall";
   while (list.length < NEEDS[state.mode]) state.mode = MODES[MODES.indexOf(state.mode) + 1] || "one";
@@ -559,8 +818,9 @@ function fillPicks(list) {
   /* A ranking is a set, not a length: the chips say which models are in the card, so any one of them can be dropped
      without disturbing the rest. */
   const picks = document.getElementById("picks");
-  picks.hidden = state.mode !== "many";
+  picks.hidden = state.mode !== "many" && state.mode !== "efforts";
   if (picks.hidden) return;
+  if (state.mode === "efforts") return fillFamilyPicks(picks);
   picks.replaceChildren(...list.map(model => {
     const inside = state.models.includes(model.id);
     const chip = document.createElement("button");
@@ -579,11 +839,33 @@ function fillPicks(list) {
   }));
 }
 
+function fillFamilyPicks(picks) {
+  /* Every model with a ranked run, each chip naming the efforts it has; the order of the clicks is the order on the
+     card, so the first pick is the model the card is about. */
+  const all = families();
+  picks.replaceChildren(...all.map(family => {
+    const inside = state.models.includes(family.key);
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.textContent = `${family.name} · ${family.rows.map(row => row.effort).join(" / ")}`;
+    chip.setAttribute("aria-pressed", inside ? "true" : "false");
+    chip.disabled = inside ? state.models.length <= 1 : state.models.length >= MOST_FAMILIES;
+    chip.title = inside ? (chip.disabled ? "The card shows at least one model" : "Leave it out")
+      : chip.disabled ? `The card holds up to ${MOST_FAMILIES} models` : "Add it";
+    chip.addEventListener("click", () => {
+      state.models = inside ? state.models.filter(key => key !== family.key) : [...state.models, family.key];
+      render();
+    });
+    return chip;
+  }));
+}
+
 function fillControls() {
   fill("effort", (view.efforts || []).map(effort => [effort, effort]), state.effort);
+  document.getElementById("effort-label").hidden = state.mode === "efforts";
   const list = ranking();
   for (const option of document.getElementById("show").options) {
-    option.disabled = list.length < NEEDS[option.value];
+    option.disabled = option.value === "efforts" ? !families().length : list.length < NEEDS[option.value];
   }
   document.getElementById("show").value = state.mode;
   const names = list.map(model => [model.id, shortName(model)]);
@@ -642,8 +924,11 @@ const HINTS = {
     + "tell those two apart. <code>blackwall compare</code> answers the same question question by question, which is a "
     + "sharper test.",
   many: "The ranking at these settings, with what each model settles at beside it.",
+  efforts: "Each model at every effort it was ranked at, against up to three others: the quality each level reached, "
+    + "what it gained over the model's lowest level and the energy a correct answer took. Click the models to add or "
+    + "drop them; the first one leads.",
 };
-const TITLES = { wall: "Wall card", one: "Model card", two: "Comparison card", many: "Ranked card" };
+const TITLES = { wall: "Wall card", one: "Model card", two: "Comparison card", many: "Ranked card", efforts: "Effort card" };
 
 function render() {
   settle();
@@ -676,7 +961,8 @@ document.getElementById("download").addEventListener("click", () => {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     const list = chosen();
-    link.download = "blackwall-" + (state.mode === "wall" ? `${state.effort}-wall` : list.length === 1 ? list[0].id
+    link.download = "blackwall-" + (state.mode === "efforts" ? `${state.models.join("-vs-")}-every-effort`
+      : state.mode === "wall" ? `${state.effort}-wall` : list.length === 1 ? list[0].id
       : list.length === 2 ? `${list[0].id}-vs-${list[1].id}` : `${state.effort}-top${list.length}`) + ".png";
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);

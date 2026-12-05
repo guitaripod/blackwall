@@ -1486,7 +1486,7 @@ function profileHtml(model) {
       <div><h3>Data checks</h3>${model.run.failedItems ? `${model.run.failedItems} failed items` : "0 failed items"}<br>${model.run.contended && model.run.contended.length ? `Shared with ${esc(model.run.contended.join(", "))}` : "GPU to itself"}${model.repeats && model.repeats.runs > 1 ? `<br>${model.repeats.runs} runs${model.repeats.spread != null ? `, ${model.repeats.spread.toFixed(1)}% apart` : ""}` : ""}</div>
       <div><h3>On localmaxxing</h3>${subs || "not submitted"}${lmx ? `<br>${esc(lmx)}` : ""}</div>
       <div><h3>Config</h3><code>${esc(model.fingerprint || "–")}</code><br>harness ${esc(model.run.harness || "–")}</div>
-      <div><h3>Share</h3><a class="card-link" href="${soloLink(model)}" target="_blank" rel="noopener">this model ↗</a> · <a class="card-link" href="${cardLink(model)}" target="_blank" rel="noopener">a comparison ↗</a> · <a class="card-link" href="${tableLink()}" target="_blank" rel="noopener">this table ↗</a></div>
+      <div><h3>Share</h3><a class="card-link" href="${soloLink(model)}" target="_blank" rel="noopener">this model ↗</a> · <a class="card-link" href="${toCard("efforts", [model.id])}" target="_blank" rel="noopener">every effort ↗</a> · <a class="card-link" href="${cardLink(model)}" target="_blank" rel="noopener">a comparison ↗</a> · <a class="card-link" href="${tableLink()}" target="_blank" rel="noopener">this table ↗</a></div>
       <div class="cmd"><span class="note">Reproduce</span><code>${esc(cmd)}</code><button class="pill" data-copy="${esc(cmd)}">Copy</button></div>
     </div>
   </div>`;
@@ -1680,7 +1680,7 @@ function renderDock() {
     }).join("");
     body = `<div class="dock-grid"><div><h3>Profiles</h3><div class="strip" style="margin-top:0.6rem">${strips}</div></div><div style="display:grid;gap:1rem">${rows}</div></div>`;
   }
-  const share = picks.length >= 2 ? `<a class="pill" href="${toCard(picks.length === 2 ? "two" : "many", picks.map(m => m.id))}" target="_blank" rel="noopener">Share ↗</a>` : "";
+  const share = picks.length >= 2 ? `<a class="pill" href="${toCard(picks.length === 2 ? "two" : "many", picks.map(m => m.id))}" target="_blank" rel="noopener">Share ↗</a><a class="pill" href="${toCard("efforts", picks.slice(0, 4).map(m => m.id))}" target="_blank" rel="noopener">Every effort ↗</a>` : "";
   dock.innerHTML = `<div class="dock-inner"><div class="dock-head"><h3>Compare</h3>${chips}<span class="spacer"></span>${share}<button class="pill" id="clear-pins">Clear all</button></div>${body}</div>`;
 }
 
