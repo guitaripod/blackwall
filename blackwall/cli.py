@@ -5,12 +5,14 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
 from typing import NoReturn
+from urllib.parse import urlencode
 
-from . import __version__, board, doctor, hosts, legacy, lmx, metrics, paths, phone, profiles, schedule, sources, stack, store, suite, swap
+from . import __version__, board, doctor, hosts, legacy, lmx, metrics, notify, paths, phone, profiles, schedule, sources, stack, store, suite, swap
 from .engine import resolve_effort
 from . import units
 from .units import ACTIVE, MAX_SHARED_RUNS, busy, reconcile, spawn, unit_active, unit_name
@@ -907,6 +909,71 @@ def cmd_board(args):
                          start_new_session=True)
 
 
+def chromium():
+    """A headless Chromium to draw the card with: the system's, or the one Playwright downloaded."""
+    for name in ("chromium", "google-chrome-stable", "google-chrome", "chrome"):
+        if found := shutil.which(name):
+            return found
+    shells = sorted(Path.home().glob(".cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/"
+                                     "chrome-headless-shell"))
+    return str(shells[-1]) if shells else None
+
+
+def card_view(data, models, effort):
+    """The card's address for the models asked: every effort they were ranked at, or one effort's card (one model
+    profiled, two head to head, more ranked). Names a model the board has never ranked instead of drawing without it."""
+    view = data["suites"].get(str(data["current"])) or {}
+    rankings = view.get("rankings") or {}
+    if effort:
+        ranked = {entry["id"] for entry in rankings.get(effort, ()) if (entry.get("index") or {}).get("value") is not None}
+        if not ranked:
+            fail(f"nothing is ranked at {effort} effort; ranked efforts: {', '.join(sorted(rankings)) or 'none'}")
+    else:
+        ranked = {entry["id"] for group in rankings.values() for entry in group
+                  if (entry.get("index") or {}).get("value") is not None
+                  and entry.get("deviceClass", units.GPU_CLASS) in (None, units.GPU_CLASS)}
+    missing = [model for model in models if model not in ranked]
+    if missing:
+        where = f"at {effort} effort" if effort else "at any effort"
+        fail(f"not ranked {where}: {', '.join(missing)}\nranked: {', '.join(sorted(ranked))}")
+    if not models:
+        show = "wall" if effort or not ranked else "efforts"
+    elif effort:
+        show = {1: "one", 2: "two"}.get(len(models), "many")
+    else:
+        show = "efforts"
+    if show == "efforts" and len(models) > 4:
+        fail("an effort card holds up to four models")
+    params = {"show": show, "m": ",".join(models)}
+    if effort:
+        params["effort"] = effort
+    return show, urlencode(params, safe=",")
+
+
+def cmd_card(args):
+    db = store.connect()
+    data = board.collect(db)
+    show, fragment = card_view(data, args.models, args.effort)
+    page = board.build().parent / "card.html"
+    stem = "-vs-".join(args.models) or (args.effort or "every") + "-wall"
+    suffix = {"efforts": "every-effort", "wall": ""}.get(show, args.effort or "")
+    out = Path(args.out) if args.out else paths.DATA / "cards" / ("blackwall-" + "-".join(filter(None, (stem, suffix))) + ".png")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    browser = chromium() or fail("no Chromium found to draw the card with (install chromium)")
+    with tempfile.TemporaryDirectory() as profile:
+        completed = subprocess.run(
+            [browser, "--headless", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--force-prefers-reduced-motion",
+             "--force-device-scale-factor=2", "--virtual-time-budget=10000", "--window-size=1200,675",
+             f"--user-data-dir={profile}", f"--screenshot={out}", f"file://{page}?bare=1#{fragment}"],
+            capture_output=True, text=True, timeout=120, check=False)
+    if completed.returncode or not out.exists():
+        fail(f"Chromium could not draw the card: {completed.stderr.strip()[-300:]}")
+    print(out)
+    site = notify.settings().get("site_url")
+    if site:
+        print(f"{site.rstrip('/')}/card.html#{fragment}")
+
+
 def cmd_profile(args):
     profile = resolve_profile(args.model)
     for key, value in profile.to_dict().items():
@@ -1120,6 +1187,21 @@ def parser():
     board_parser = commands.add_parser("board", help="rebuild the leaderboard page and print its path")
     board_parser.add_argument("--open", action="store_true", help="also open it in the browser")
     board_parser.set_defaults(handler=cmd_board)
+    card = commands.add_parser("card", help="draw a share card as a PNG: models at every effort, or one effort's card",
+                               description="Draws the 1200 x 675 share card (2400 x 1350 pixels) without opening a browser and "
+                                           "prints where the PNG went, plus the card's link on the published site when "
+                                           "site_url is set. Named models with no --effort get the effort card: each at "
+                                           "every effort it was ranked at, the first one leading, up to four.",
+                               epilog="examples:\n"
+                                      "  blackwall card qwen4-35b-a3b-think-gguf             one model at every effort\n"
+                                      "  blackwall card qwen4-35b-a3b-think-gguf pennyroyal  against another, effort by effort\n"
+                                      "  blackwall card pennyroyal sglang-muse30b --effort max   head to head at max\n"
+                                      "  blackwall card --effort max                          the wall at max",
+                               formatter_class=argparse.RawDescriptionHelpFormatter)
+    card.add_argument("models", nargs="*", help="model ids; with none, the two models ranked at the most efforts (or the wall with --effort)")
+    card.add_argument("--effort", metavar="LEVEL", help="one effort's card instead: one model profiled, two head to head, more ranked")
+    card.add_argument("--out", metavar="PATH", help="where to write the PNG (default ~/.local/share/blackwall/cards/)")
+    card.set_defaults(handler=cmd_card)
     profile = commands.add_parser("profile", help="what Blackwall knows about a model and where each fact came from")
     profile.add_argument("model", help="llama-swap model id or alias")
     profile.set_defaults(handler=cmd_profile)

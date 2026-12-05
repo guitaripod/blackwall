@@ -125,3 +125,34 @@ def test_wait_rides_out_a_run_that_gives_way_and_exits_with_its_verdict(monkeypa
     with pytest.raises(SystemExit) as exit_info:
         cli.cmd_wait(SimpleNamespace(run="r1", every=5))
     assert exit_info.value.code == 1 and "r1: failed (the GPU stopped answering)" in capsys.readouterr().out
+
+
+def card_data():
+    def entry(model, value=70.0, device="gpu"):
+        return {"id": model, "index": {"value": value}, "deviceClass": device}
+    return {"current": 1, "suites": {"1": {"rankings": {
+        "none": [entry("qwen4"), entry("flint")],
+        "max": [entry("qwen4-think"), entry("pending", None)],
+        "medium": [entry("qwen3-air", device="phone")],
+    }}}}
+
+
+def test_named_models_without_an_effort_get_the_effort_card():
+    assert cli.card_view(card_data(), ["qwen4-think", "flint"], None) == ("efforts", "show=efforts&m=qwen4-think,flint")
+
+
+def test_an_effort_picks_the_card_by_how_many_models_are_named():
+    assert cli.card_view(card_data(), ["qwen4"], "none")[0] == "one"
+    assert cli.card_view(card_data(), ["qwen4", "flint"], "none") == ("two", "show=two&m=qwen4,flint&effort=none")
+    assert cli.card_view(card_data(), [], "none")[0] == "wall"
+    assert cli.card_view(card_data(), [], None)[0] == "efforts"
+
+
+@pytest.mark.parametrize("models, effort", [(["nope"], None), (["pending"], None), (["qwen3-air"], None),
+                                            (["qwen4-think"], "none"), ([], "low"), (["a", "b", "c", "d", "e"], None)])
+def test_a_card_that_cannot_be_drawn_is_a_clear_error(models, effort, capsys):
+    data = card_data()
+    data["suites"]["1"]["rankings"]["none"] += [{"id": name, "index": {"value": 1.0}} for name in "abcde"]
+    with pytest.raises(SystemExit):
+        cli.card_view(data, models, effort)
+    assert capsys.readouterr().err.startswith("blackwall: ")
