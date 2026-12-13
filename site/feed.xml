@@ -3,11 +3,18 @@
   <id>https://guitaripod.github.io/blackwall/</id>
   <title>Blackwall</title>
   <subtitle>New results on one NVIDIA RTX PRO 6000 Blackwell, in the order they finished.</subtitle>
-  <updated>2026-12-07T18:43:01Z</updated>
+  <updated>2026-12-13T19:38:58Z</updated>
   <author><name>Blackwall</name></author>
   <generator version="2.6.0">blackwall</generator>
   <link rel="self" type="application/atom+xml" href="https://guitaripod.github.io/blackwall/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://guitaripod.github.io/blackwall/"/>
+  <entry>
+    <id>tag:guitaripod.github.io,2026-12-13:run/20261213-200907-optimus-crime</id>
+    <title>Qwen4 35B: 79.8 quality (debut)</title>
+    <updated>2026-12-13T19:38:58Z</updated>
+    <link rel="alternate" href="https://guitaripod.github.io/blackwall/#optimus-crime~medium"/>
+    <summary>Medium effort, suite full/v1. Quality index 79.8 (95% interval 76.8 to 82.6). 661 tok/s decoding one request, 681 tok/s at peak, 0.82 Wh per correct answer. First time this model is on the board. Measured on NVIDIA RTX PRO 6000 Blackwell Workstation Edition, driver 620.73.04, other.</summary>
+  </entry>
   <entry>
     <id>tag:guitaripod.github.io,2026-12-07:run/20261207-185219-qwen4-35b-a3b-be-nvfp4</id>
     <title>Qwen4 35B: 79.0 quality (debut)</title>
@@ -210,12 +217,5 @@
     <updated>2026-09-14T20:02:36Z</updated>
     <link rel="alternate" href="https://guitaripod.github.io/blackwall/#lfm2-1_2b-gguf~medium"/>
     <summary>Medium effort, suite full/v1. Quality index 7.7 (95% interval 5.3 to 10.4). Measured on NVIDIA RTX PRO 6000 Blackwell Workstation Edition, driver 610.57.04, llama.cpp b50-5266f24.</summary>
-  </entry>
-  <entry>
-    <id>tag:guitaripod.github.io,2026-09-14:run/20260914-222333-gemma3-1b-gguf</id>
-    <title>Gemma 3 1B: 6.3 quality</title>
-    <updated>2026-09-14T20:02:15Z</updated>
-    <link rel="alternate" href="https://guitaripod.github.io/blackwall/#gemma3-1b-gguf~medium"/>
-    <summary>Medium effort, suite full/v1. Quality index 6.3 (95% interval 4.0 to 9.1). 18.86 Wh per correct answer. -0.2 against its previous run. Measured on NVIDIA RTX PRO 6000 Blackwell Workstation Edition, driver 610.57.04, llama.cpp b50-5266f24.</summary>
   </entry>
 </feed>

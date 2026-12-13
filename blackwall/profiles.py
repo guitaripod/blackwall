@@ -117,7 +117,7 @@ def fingerprint(cmd):
 def engine_of(cmd):
     """Reads the engine off the command, or off the launcher script when the command only runs a wrapper."""
     haystacks = [cmd] + [path.read_text(errors="replace") for path in launcher_scripts(cmd)]
-    for needle, engine in (("llama-server", "llama.cpp"), ("sglang", "sglang"), ("vllm", "vllm")):
+    for needle, engine in (("llama-server", "llama.cpp"), ("sglang", "sglang"), ("vllm", "vllm"), ("qwengine", "qwengine")):
         if any(needle in haystack for haystack in haystacks):
             return engine
     return "other"
