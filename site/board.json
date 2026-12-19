@@ -4,7 +4,7 @@
   "name": "blackwall",
   "version": "2.6.0"
  },
- "generated": 1797267055.2541032,
+ "generated": 1797646110.3222103,
  "suite": "full/v1",
  "current": "1",
  "hardware": {
@@ -71,6 +71,448 @@
    ],
    "rankings": {
     "medium": [
+     {
+      "id": "muse-glimmer-nvfp4-gguf",
+      "name": "Muse-Glimmer-1.5-30B \u00b7 llama.cpp \u00b7 NVFP4 \u00b7 160K",
+      "engine": "llama.cpp",
+      "quantization": "NVFP4",
+      "spec": null,
+      "context": 163840,
+      "fingerprint": "e60e3c21b66a847a",
+      "stack": {
+       "host": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition|620.73.04",
+       "hostLabel": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition \u00b7 driver 620.73.04",
+       "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+       "driver": "620.73.04",
+       "vramMib": 97887,
+       "deviceClass": "gpu",
+       "device": null,
+       "soc": null,
+       "bandwidthGbs": null,
+       "ramGb": null,
+       "engine": "llama.cpp",
+       "build": "llama.cpp b1-e922afc",
+       "source": null,
+       "repository": "ggml-org/llama.cpp",
+       "release": "llama.cpp master e922afc6 (2026-12-19), CUDA 13, sm_120",
+       "fork": false,
+       "note": "Unsloth's NVFP4 GGUF of Muse-Glimmer-1.5-30B, text only (mmproj not loaded), 8 slots over a 160K unified KV pool with q8_0 K and V cache. Sampling is the model card's temp 1.0, top-p 0.95, top-k 64. Reasoning effort goes through chat_template_kwargs reasoning_effort, default xhigh."
+      },
+      "run": {
+       "id": "20261219-012458-muse-glimmer-nvfp4-gguf",
+       "suite": "full/v1",
+       "kind": "full",
+       "finished": 1797645889.2567358,
+       "effort": "medium",
+       "harness": "2.6.0+27d1c4c",
+       "contended": [
+        "ghostty"
+       ],
+       "failedItems": 0,
+       "notes": null,
+       "reused": null,
+       "stackChange": []
+      },
+      "index": {
+       "value": 85.62623109279282,
+       "unit": "%",
+       "n": 5,
+       "lo": 83.34104972141179,
+       "hi": 87.68496009377058
+      },
+      "tasks": {
+       "supergpqa": {
+        "value": 60.076775431861805,
+        "unit": "%",
+        "n": 521,
+        "lo": 55.812426451865264,
+        "hi": 64.19360965502872,
+        "tokens": 1316.0191938579655,
+        "latency": 18.79,
+        "truncated": 0.0,
+        "unreachable": null,
+        "malformed": null,
+        "time": 2000.7000000476837,
+        "parts": {}
+       },
+       "math": {
+        "value": 89.68253968253968,
+        "unit": "%",
+        "n": 63,
+        "lo": 83.74928555180766,
+        "hi": 95.61579381327171,
+        "tokens": 4299.976190476191,
+        "latency": 63.68,
+        "truncated": 0.0,
+        "unreachable": null,
+        "malformed": null,
+        "time": 1850.2000000476837,
+        "parts": {
+         "aime": 91.66666666666666,
+         "hmmt": 87.87878787878788
+        }
+       },
+       "lcb": {
+        "value": 81.1881188118812,
+        "unit": "%",
+        "n": 101,
+        "lo": 72.4776797382328,
+        "hi": 87.61297130104934,
+        "tokens": 4087.029702970297,
+        "latency": 41.52,
+        "truncated": 0.0,
+        "unreachable": null,
+        "malformed": null,
+        "time": 1686.5,
+        "parts": {}
+       },
+       "mrcr": {
+        "value": 99.97689758284366,
+        "unit": "%",
+        "n": 60,
+        "lo": 99.95219535758572,
+        "hi": 100.0,
+        "tokens": 1069.8333333333333,
+        "latency": 41.075,
+        "truncated": 0.0,
+        "unreachable": null,
+        "malformed": null,
+        "time": 1338.4000000953674,
+        "parts": {
+         "131072": 99.96632996632997,
+         "16384": 100.0,
+         "32768": 99.99499874968743,
+         "65536": 99.94626161535723
+        }
+       },
+       "graphwalks": {
+        "value": 96.14493145743145,
+        "unit": "%",
+        "n": 48,
+        "lo": 91.84140866473433,
+        "hi": 100.0,
+        "tokens": 2118.6666666666665,
+        "latency": 30.905,
+        "truncated": 0.0,
+        "unreachable": null,
+        "malformed": null,
+        "time": 1300.7000000476837,
+        "parts": {
+         "16384": 100.0,
+         "32768": 98.80952380952381,
+         "65536": 94.10353535353535,
+         "8192": 91.66666666666666
+        }
+       },
+       "tools": {
+        "value": 99.12280701754386,
+        "unit": "%",
+        "n": 38,
+        "lo": 97.40350877192982,
+        "hi": 100.0,
+        "tokens": 258.56140350877195,
+        "latency": 6.765,
+        "truncated": 0.0,
+        "unreachable": null,
+        "malformed": 0.0,
+        "time": 128.89999985694885,
+        "parts": {
+         "clarify": 100.0,
+         "conditional": 100.0,
+         "distractor": 100.0,
+         "irrelevant": 91.66666666666666,
+         "multi-turn": 100.0,
+         "parallel": 100.0,
+         "policy": 100.0,
+         "recovery": 100.0,
+         "sequential": 100.0,
+         "single": 100.0
+        }
+       }
+      },
+      "qualityFrom": null,
+      "deviceClass": "gpu",
+      "capacity": {
+       "slots": 8,
+       "context": 163840,
+       "pool": 163840
+      },
+      "warnings": [],
+      "energy": {
+       "perCorrect": {
+        "value": 1.1941044749338774,
+        "unit": "Wh",
+        "n": 727,
+        "lo": null,
+        "hi": null
+       },
+       "quality": {
+        "value": 868.276,
+        "unit": "Wh",
+        "n": 6,
+        "lo": null,
+        "hi": null
+       }
+      },
+      "time": {
+       "value": 8771.900000095367,
+       "unit": "s",
+       "n": 7,
+       "lo": null,
+       "hi": null
+      },
+      "speed": {
+       "conc.1": {
+        "value": 69.80000000000001,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 67.9,
+        "hi": 71.7
+       },
+       "conc.2": {
+        "value": 128.35000000000002,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 126.4,
+        "hi": 130.3
+       },
+       "conc.4": {
+        "value": 237.8,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 237.2,
+        "hi": 238.4
+       },
+       "conc.8": {
+        "value": 402.05,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 400.6,
+        "hi": 403.5
+       },
+       "decode": {
+        "value": 65.89333333333333,
+        "unit": "tok/s",
+        "n": 3,
+        "lo": null,
+        "hi": null
+       },
+       "decode.code-v1": {
+        "value": 74.14,
+        "unit": "tok/s",
+        "n": 3,
+        "lo": 73.97,
+        "hi": 74.44
+       },
+       "decode.prose-v1": {
+        "value": 74.2,
+        "unit": "tok/s",
+        "n": 3,
+        "lo": 72.08,
+        "hi": 74.59
+       },
+       "decode.reasoning-v1": {
+        "value": 49.34,
+        "unit": "tok/s",
+        "n": 3,
+        "lo": 39.88,
+        "hi": 65.83
+       },
+       "decode_at.1000": {
+        "value": 72.66499999999999,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 72.63,
+        "hi": 72.7
+       },
+       "decode_at.120000": {
+        "value": 52.905,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 52.86,
+        "hi": 52.95
+       },
+       "decode_at.32000": {
+        "value": 57.58,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 52.26,
+        "hi": 62.9
+       },
+       "decode_at.64000": {
+        "value": 58.935,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 57.42,
+        "hi": 60.45
+       },
+       "decode_at.8000": {
+        "value": 70.37,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 69.63,
+        "hi": 71.11
+       },
+       "energy": {
+        "value": 5.285945508497437,
+        "unit": "J/token",
+        "n": 3,
+        "lo": null,
+        "hi": null
+       },
+       "peak": {
+        "value": 402.05,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 400.6,
+        "hi": 403.5
+       },
+       "peak_at": {
+        "value": 8.0,
+        "unit": "requests",
+        "n": 2,
+        "lo": null,
+        "hi": null
+       },
+       "power": {
+        "value": 391.9,
+        "unit": "W",
+        "n": 3,
+        "lo": null,
+        "hi": null
+       },
+       "prefill.1000": {
+        "value": 4129.950000000001,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 3754.3,
+        "hi": 4505.6
+       },
+       "prefill.120000": {
+        "value": 4671.25,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 4662.1,
+        "hi": 4680.4
+       },
+       "prefill.32000": {
+        "value": 5706.15,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 5489.9,
+        "hi": 5922.4
+       },
+       "prefill.64000": {
+        "value": 4862.5,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 4627.8,
+        "hi": 5097.2
+       },
+       "prefill.8000": {
+        "value": 5813.2,
+        "unit": "tok/s",
+        "n": 2,
+        "lo": 5716.4,
+        "hi": 5910.0
+       },
+       "temp": {
+        "value": 62.2,
+        "unit": "C",
+        "n": 3,
+        "lo": null,
+        "hi": null
+       },
+       "time": {
+        "value": 466.5,
+        "unit": "s",
+        "n": 1,
+        "lo": null,
+        "hi": null
+       },
+       "ttft.1000": {
+        "value": 0.29265,
+        "unit": "s",
+        "n": 2,
+        "lo": 0.267,
+        "hi": 0.3183
+       },
+       "ttft.120000": {
+        "value": 25.59985,
+        "unit": "s",
+        "n": 2,
+        "lo": 25.4944,
+        "hi": 25.7053
+       },
+       "ttft.32000": {
+        "value": 5.62055,
+        "unit": "s",
+        "n": 2,
+        "lo": 5.4091,
+        "hi": 5.832
+       },
+       "ttft.64000": {
+        "value": 13.139700000000001,
+        "unit": "s",
+        "n": 2,
+        "lo": 12.4807,
+        "hi": 13.7987
+       },
+       "ttft.8000": {
+        "value": 1.4069,
+        "unit": "s",
+        "n": 2,
+        "lo": 1.3907,
+        "hi": 1.4231
+       },
+       "ttft.short": {
+        "value": 128.0,
+        "unit": "ms",
+        "n": 9,
+        "lo": 104.1,
+        "hi": 1188.8000000000002
+       }
+      },
+      "thermal": {},
+      "battery": {},
+      "verdict": null,
+      "repeats": {
+       "runs": 1,
+       "spread": null
+      },
+      "lmx": {},
+      "submissions": [],
+      "server": {
+       "load_s": 3.6,
+       "model_path": "/mnt/nvme8tb/llama-models/muse-glimmer-gguf/Muse-Glimmer-1.5-30B-NVFP4.gguf",
+       "n_ctx": 163840,
+       "total_slots": 8,
+       "build": {
+        "engine": "llama.cpp",
+        "build": "b1-e922afc"
+       },
+       "capacity": {
+        "slots": 8,
+        "context": 163840,
+        "pool": 163840
+       },
+       "weights": "5d663ba8062efe86452504283ce17ade96e9696582b7a2e82a712dfb21308a24",
+       "probe": {
+        "prompt": "List the first eight prime numbers, separated by spaces, and nothing else.",
+        "answer": "List first eight prime numbers, separated by spaces, and nothing else.\n\nWe need output: 2 3 5 7 11 13 17 19\n\nNothing else.2 3 5 7 11 13 17 19"
+       }
+      },
+      "history": [
+       {
+        "id": "20261219-012458-muse-glimmer-nvfp4-gguf",
+        "suite": "full/v1",
+        "effort": "medium",
+        "finished": 1797645889.2567358,
+        "index": 85.62623109279282,
+        "decode": 65.89333333333333
+       }
+      ]
+     },
      {
       "id": "optimus-crime",
       "name": "Qwen4-35B-A3B-Optimus-Crime \u00b7 qwengine \u00b7 NVFP4 \u00b7 MTP \u00b7 512K",
@@ -13283,14 +13725,14 @@
       "models": 7
      },
      {
-      "key": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition|615.78.08",
-      "label": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition \u00b7 driver 615.78.08",
+      "key": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition|620.73.04",
+      "label": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition \u00b7 driver 620.73.04",
       "models": 6
      },
      {
-      "key": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition|620.73.04",
-      "label": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition \u00b7 driver 620.73.04",
-      "models": 5
+      "key": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition|615.78.08",
+      "label": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition \u00b7 driver 615.78.08",
+      "models": 6
      },
      {
       "key": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition|615.71.09",
@@ -13353,6 +13795,448 @@
  ],
  "rankings": {
   "medium": [
+   {
+    "id": "muse-glimmer-nvfp4-gguf",
+    "name": "Muse-Glimmer-1.5-30B \u00b7 llama.cpp \u00b7 NVFP4 \u00b7 160K",
+    "engine": "llama.cpp",
+    "quantization": "NVFP4",
+    "spec": null,
+    "context": 163840,
+    "fingerprint": "e60e3c21b66a847a",
+    "stack": {
+     "host": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition|620.73.04",
+     "hostLabel": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition \u00b7 driver 620.73.04",
+     "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+     "driver": "620.73.04",
+     "vramMib": 97887,
+     "deviceClass": "gpu",
+     "device": null,
+     "soc": null,
+     "bandwidthGbs": null,
+     "ramGb": null,
+     "engine": "llama.cpp",
+     "build": "llama.cpp b1-e922afc",
+     "source": null,
+     "repository": "ggml-org/llama.cpp",
+     "release": "llama.cpp master e922afc6 (2026-12-19), CUDA 13, sm_120",
+     "fork": false,
+     "note": "Unsloth's NVFP4 GGUF of Muse-Glimmer-1.5-30B, text only (mmproj not loaded), 8 slots over a 160K unified KV pool with q8_0 K and V cache. Sampling is the model card's temp 1.0, top-p 0.95, top-k 64. Reasoning effort goes through chat_template_kwargs reasoning_effort, default xhigh."
+    },
+    "run": {
+     "id": "20261219-012458-muse-glimmer-nvfp4-gguf",
+     "suite": "full/v1",
+     "kind": "full",
+     "finished": 1797645889.2567358,
+     "effort": "medium",
+     "harness": "2.6.0+27d1c4c",
+     "contended": [
+      "ghostty"
+     ],
+     "failedItems": 0,
+     "notes": null,
+     "reused": null,
+     "stackChange": []
+    },
+    "index": {
+     "value": 85.62623109279282,
+     "unit": "%",
+     "n": 5,
+     "lo": 83.34104972141179,
+     "hi": 87.68496009377058
+    },
+    "tasks": {
+     "supergpqa": {
+      "value": 60.076775431861805,
+      "unit": "%",
+      "n": 521,
+      "lo": 55.812426451865264,
+      "hi": 64.19360965502872,
+      "tokens": 1316.0191938579655,
+      "latency": 18.79,
+      "truncated": 0.0,
+      "unreachable": null,
+      "malformed": null,
+      "time": 2000.7000000476837,
+      "parts": {}
+     },
+     "math": {
+      "value": 89.68253968253968,
+      "unit": "%",
+      "n": 63,
+      "lo": 83.74928555180766,
+      "hi": 95.61579381327171,
+      "tokens": 4299.976190476191,
+      "latency": 63.68,
+      "truncated": 0.0,
+      "unreachable": null,
+      "malformed": null,
+      "time": 1850.2000000476837,
+      "parts": {
+       "aime": 91.66666666666666,
+       "hmmt": 87.87878787878788
+      }
+     },
+     "lcb": {
+      "value": 81.1881188118812,
+      "unit": "%",
+      "n": 101,
+      "lo": 72.4776797382328,
+      "hi": 87.61297130104934,
+      "tokens": 4087.029702970297,
+      "latency": 41.52,
+      "truncated": 0.0,
+      "unreachable": null,
+      "malformed": null,
+      "time": 1686.5,
+      "parts": {}
+     },
+     "mrcr": {
+      "value": 99.97689758284366,
+      "unit": "%",
+      "n": 60,
+      "lo": 99.95219535758572,
+      "hi": 100.0,
+      "tokens": 1069.8333333333333,
+      "latency": 41.075,
+      "truncated": 0.0,
+      "unreachable": null,
+      "malformed": null,
+      "time": 1338.4000000953674,
+      "parts": {
+       "131072": 99.96632996632997,
+       "16384": 100.0,
+       "32768": 99.99499874968743,
+       "65536": 99.94626161535723
+      }
+     },
+     "graphwalks": {
+      "value": 96.14493145743145,
+      "unit": "%",
+      "n": 48,
+      "lo": 91.84140866473433,
+      "hi": 100.0,
+      "tokens": 2118.6666666666665,
+      "latency": 30.905,
+      "truncated": 0.0,
+      "unreachable": null,
+      "malformed": null,
+      "time": 1300.7000000476837,
+      "parts": {
+       "16384": 100.0,
+       "32768": 98.80952380952381,
+       "65536": 94.10353535353535,
+       "8192": 91.66666666666666
+      }
+     },
+     "tools": {
+      "value": 99.12280701754386,
+      "unit": "%",
+      "n": 38,
+      "lo": 97.40350877192982,
+      "hi": 100.0,
+      "tokens": 258.56140350877195,
+      "latency": 6.765,
+      "truncated": 0.0,
+      "unreachable": null,
+      "malformed": 0.0,
+      "time": 128.89999985694885,
+      "parts": {
+       "clarify": 100.0,
+       "conditional": 100.0,
+       "distractor": 100.0,
+       "irrelevant": 91.66666666666666,
+       "multi-turn": 100.0,
+       "parallel": 100.0,
+       "policy": 100.0,
+       "recovery": 100.0,
+       "sequential": 100.0,
+       "single": 100.0
+      }
+     }
+    },
+    "qualityFrom": null,
+    "deviceClass": "gpu",
+    "capacity": {
+     "slots": 8,
+     "context": 163840,
+     "pool": 163840
+    },
+    "warnings": [],
+    "energy": {
+     "perCorrect": {
+      "value": 1.1941044749338774,
+      "unit": "Wh",
+      "n": 727,
+      "lo": null,
+      "hi": null
+     },
+     "quality": {
+      "value": 868.276,
+      "unit": "Wh",
+      "n": 6,
+      "lo": null,
+      "hi": null
+     }
+    },
+    "time": {
+     "value": 8771.900000095367,
+     "unit": "s",
+     "n": 7,
+     "lo": null,
+     "hi": null
+    },
+    "speed": {
+     "conc.1": {
+      "value": 69.80000000000001,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 67.9,
+      "hi": 71.7
+     },
+     "conc.2": {
+      "value": 128.35000000000002,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 126.4,
+      "hi": 130.3
+     },
+     "conc.4": {
+      "value": 237.8,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 237.2,
+      "hi": 238.4
+     },
+     "conc.8": {
+      "value": 402.05,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 400.6,
+      "hi": 403.5
+     },
+     "decode": {
+      "value": 65.89333333333333,
+      "unit": "tok/s",
+      "n": 3,
+      "lo": null,
+      "hi": null
+     },
+     "decode.code-v1": {
+      "value": 74.14,
+      "unit": "tok/s",
+      "n": 3,
+      "lo": 73.97,
+      "hi": 74.44
+     },
+     "decode.prose-v1": {
+      "value": 74.2,
+      "unit": "tok/s",
+      "n": 3,
+      "lo": 72.08,
+      "hi": 74.59
+     },
+     "decode.reasoning-v1": {
+      "value": 49.34,
+      "unit": "tok/s",
+      "n": 3,
+      "lo": 39.88,
+      "hi": 65.83
+     },
+     "decode_at.1000": {
+      "value": 72.66499999999999,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 72.63,
+      "hi": 72.7
+     },
+     "decode_at.120000": {
+      "value": 52.905,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 52.86,
+      "hi": 52.95
+     },
+     "decode_at.32000": {
+      "value": 57.58,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 52.26,
+      "hi": 62.9
+     },
+     "decode_at.64000": {
+      "value": 58.935,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 57.42,
+      "hi": 60.45
+     },
+     "decode_at.8000": {
+      "value": 70.37,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 69.63,
+      "hi": 71.11
+     },
+     "energy": {
+      "value": 5.285945508497437,
+      "unit": "J/token",
+      "n": 3,
+      "lo": null,
+      "hi": null
+     },
+     "peak": {
+      "value": 402.05,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 400.6,
+      "hi": 403.5
+     },
+     "peak_at": {
+      "value": 8.0,
+      "unit": "requests",
+      "n": 2,
+      "lo": null,
+      "hi": null
+     },
+     "power": {
+      "value": 391.9,
+      "unit": "W",
+      "n": 3,
+      "lo": null,
+      "hi": null
+     },
+     "prefill.1000": {
+      "value": 4129.950000000001,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 3754.3,
+      "hi": 4505.6
+     },
+     "prefill.120000": {
+      "value": 4671.25,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 4662.1,
+      "hi": 4680.4
+     },
+     "prefill.32000": {
+      "value": 5706.15,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 5489.9,
+      "hi": 5922.4
+     },
+     "prefill.64000": {
+      "value": 4862.5,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 4627.8,
+      "hi": 5097.2
+     },
+     "prefill.8000": {
+      "value": 5813.2,
+      "unit": "tok/s",
+      "n": 2,
+      "lo": 5716.4,
+      "hi": 5910.0
+     },
+     "temp": {
+      "value": 62.2,
+      "unit": "C",
+      "n": 3,
+      "lo": null,
+      "hi": null
+     },
+     "time": {
+      "value": 466.5,
+      "unit": "s",
+      "n": 1,
+      "lo": null,
+      "hi": null
+     },
+     "ttft.1000": {
+      "value": 0.29265,
+      "unit": "s",
+      "n": 2,
+      "lo": 0.267,
+      "hi": 0.3183
+     },
+     "ttft.120000": {
+      "value": 25.59985,
+      "unit": "s",
+      "n": 2,
+      "lo": 25.4944,
+      "hi": 25.7053
+     },
+     "ttft.32000": {
+      "value": 5.62055,
+      "unit": "s",
+      "n": 2,
+      "lo": 5.4091,
+      "hi": 5.832
+     },
+     "ttft.64000": {
+      "value": 13.139700000000001,
+      "unit": "s",
+      "n": 2,
+      "lo": 12.4807,
+      "hi": 13.7987
+     },
+     "ttft.8000": {
+      "value": 1.4069,
+      "unit": "s",
+      "n": 2,
+      "lo": 1.3907,
+      "hi": 1.4231
+     },
+     "ttft.short": {
+      "value": 128.0,
+      "unit": "ms",
+      "n": 9,
+      "lo": 104.1,
+      "hi": 1188.8000000000002
+     }
+    },
+    "thermal": {},
+    "battery": {},
+    "verdict": null,
+    "repeats": {
+     "runs": 1,
+     "spread": null
+    },
+    "lmx": {},
+    "submissions": [],
+    "server": {
+     "load_s": 3.6,
+     "model_path": "/mnt/nvme8tb/llama-models/muse-glimmer-gguf/Muse-Glimmer-1.5-30B-NVFP4.gguf",
+     "n_ctx": 163840,
+     "total_slots": 8,
+     "build": {
+      "engine": "llama.cpp",
+      "build": "b1-e922afc"
+     },
+     "capacity": {
+      "slots": 8,
+      "context": 163840,
+      "pool": 163840
+     },
+     "weights": "5d663ba8062efe86452504283ce17ade96e9696582b7a2e82a712dfb21308a24",
+     "probe": {
+      "prompt": "List the first eight prime numbers, separated by spaces, and nothing else.",
+      "answer": "List first eight prime numbers, separated by spaces, and nothing else.\n\nWe need output: 2 3 5 7 11 13 17 19\n\nNothing else.2 3 5 7 11 13 17 19"
+     }
+    },
+    "history": [
+     {
+      "id": "20261219-012458-muse-glimmer-nvfp4-gguf",
+      "suite": "full/v1",
+      "effort": "medium",
+      "finished": 1797645889.2567358,
+      "index": 85.62623109279282,
+      "decode": 65.89333333333333
+     }
+    ]
+   },
    {
     "id": "optimus-crime",
     "name": "Qwen4-35B-A3B-Optimus-Crime \u00b7 qwengine \u00b7 NVFP4 \u00b7 MTP \u00b7 512K",
@@ -27378,6 +28262,29 @@
    "build": "other",
    "debut": true,
    "record": false,
+   "delta": null,
+   "previous": null
+  },
+  {
+   "run": "20261219-012458-muse-glimmer-nvfp4-gguf",
+   "model": "muse-glimmer-nvfp4-gguf",
+   "name": "Muse-Glimmer-1.5-30B \u00b7 llama.cpp \u00b7 NVFP4 \u00b7 160K",
+   "effort": "medium",
+   "suite": "full/v1",
+   "version": "1",
+   "kind": "full",
+   "finished": 1797645889.2567358,
+   "index": 85.62623109279282,
+   "lo": 83.34104972141179,
+   "hi": 87.68496009377058,
+   "decode": 65.89333333333333,
+   "peak": 402.05,
+   "energyPerCorrect": 1.1941044749338774,
+   "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+   "driver": "620.73.04",
+   "build": "llama.cpp b1-e922afc",
+   "debut": true,
+   "record": true,
    "delta": null,
    "previous": null
   }
