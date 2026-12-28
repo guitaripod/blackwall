@@ -3,11 +3,18 @@
   <id>https://guitaripod.github.io/blackwall/</id>
   <title>Blackwall</title>
   <subtitle>New results on one NVIDIA RTX PRO 6000 Blackwell, in the order they finished.</subtitle>
-  <updated>2026-12-19T02:04:49Z</updated>
+  <updated>2026-12-28T23:00:46Z</updated>
   <author><name>Blackwall</name></author>
   <generator version="2.6.0">blackwall</generator>
   <link rel="self" type="application/atom+xml" href="https://guitaripod.github.io/blackwall/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://guitaripod.github.io/blackwall/"/>
+  <entry>
+    <id>tag:guitaripod.github.io,2026-12-28:run/20261228-175048-qwen4-35b-a3b-ud35-gguf</id>
+    <title>Qwen4-35B-A3B: 82.2 quality (debut)</title>
+    <updated>2026-12-28T23:00:46Z</updated>
+    <link rel="alternate" href="https://guitaripod.github.io/blackwall/#qwen4-35b-a3b-ud35-gguf~medium"/>
+    <summary>Medium effort, suite full/v1. Quality index 82.2 (95% interval 79.4 to 85.1). 166 tok/s decoding one request, 469 tok/s at peak, 2.34 Wh per correct answer. First time this model is on the board. Measured on NVIDIA RTX PRO 6000 Blackwell Workstation Edition, driver 620.85.02, llama.cpp b1-59b7165.</summary>
+  </entry>
   <entry>
     <id>tag:guitaripod.github.io,2026-12-19:run/20261219-012458-muse-glimmer-nvfp4-gguf</id>
     <title>Muse-Glimmer-1.5-30B: 85.6 quality (new best)</title>
@@ -210,12 +217,5 @@
     <updated>2026-09-15T01:06:05Z</updated>
     <link rel="alternate" href="https://guitaripod.github.io/blackwall/#qwen3-0_6b-gguf~medium"/>
     <summary>Medium effort, suite full/v1. Quality index 15.4 (95% interval 12.3 to 18.6). 2.53 Wh per correct answer. First time this model is on the board. Measured on NVIDIA RTX PRO 6000 Blackwell Workstation Edition, driver 610.57.04, llama.cpp b50-5266f24.</summary>
-  </entry>
-  <entry>
-    <id>tag:guitaripod.github.io,2026-09-14:run/20260915-012817-qwen3-4b-instruct-gguf</id>
-    <title>Qwen3-4B-Instruct-2507: 39.8 quality (new best)</title>
-    <updated>2026-09-14T23:06:59Z</updated>
-    <link rel="alternate" href="https://guitaripod.github.io/blackwall/#qwen3-4b-instruct-gguf~medium"/>
-    <summary>Medium effort, suite full/v1. Quality index 39.8 (95% interval 35.7 to 43.7). 1.90 Wh per correct answer. The best quality index on this card at this effort so far. Measured on NVIDIA RTX PRO 6000 Blackwell Workstation Edition, driver 610.57.04, llama.cpp b50-5266f24.</summary>
   </entry>
 </feed>
